@@ -15,7 +15,7 @@
 ## Proposed details (review during relevant phases)
 Permission conflict precedence, default scope rules, exact data schemas, reward mailbox recovery strategy, configuration overrides, visual editors, audit retention, external providers, commercial release tiers and individual module features. The documents describe intended direction, not promises of parity or confirmed support.
 
-Phase 2 implementation proposals, pending phase approval: HikariCP/Flyway Open Source with SQLite and PostgreSQL JDBC; asynchronous bounded transactions; exact tenant/network/level scope keys and prepared predicates. See `docs/ADR/0003-storage-runtime.md` and `docs/ADR/0004-exact-storage-scope-keys.md`.
+Phase 2 storage decisions were approved by the human on 2026-11-30: HikariCP/Flyway Open Source with SQLite and PostgreSQL JDBC; asynchronous bounded transactions; exact tenant/network/level scope keys and prepared predicates. See `docs/ADR/0003-storage-runtime.md`, `docs/ADR/0004-exact-storage-scope-keys.md`, and the approval record in `docs/PHASE_2.md`.
 
 ## Open / validation required
 - Verify current Paper, Folia, Velocity APIs, Java runtime matrix, and dependency availability; pin exact versions in Phase 0. Newer Minecraft versions are test targets, not unconditional support.

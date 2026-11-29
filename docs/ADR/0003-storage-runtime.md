@@ -1,6 +1,6 @@
 # ADR-0003: JDBC storage runtime and migrations
 
-- Status: Proposed; implemented provisionally in the Phase 2 branch, pending human phase approval
+- Status: Approved by the human for Phase 2 on 2026-11-30
 - Date: 2026-11-30
 
 ## Context
