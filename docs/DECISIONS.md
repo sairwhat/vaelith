@@ -1,0 +1,24 @@
+# Decision register
+
+## Approved direction
+- Name: Vaelith; white-label branding.
+- Standalone, Connected, Network modes; same gameplay JAR where compatible.
+- Global, Group, Local scopes; PostgreSQL central, SQLite standalone default, Redis optional, YAML bootstrap.
+- Paper/Folia with Minecraft 1.21.11 minimum target, VaelithScheduler abstraction and native region-aware APIs as first choice.
+- Java 21 compilation target, Gradle Kotlin DSL, Fastify/TypeScript, Next.js, Tailwind/shadcn, pnpm monorepo, REST/WebSocket, Docker Compose/Caddy.
+- Multi-tenancy by design; self-hosted first. Phase approval model.
+- Unified permission groups with configurable categories; virtual multi-currency economy first, physical/hybrid later.
+- Requested Auth: verified premium auto-login, optional hybrid password accounts; Velocity companion early. Never infer verification from username.
+- Studio lives within Panel. Essentials, ranks, economy, kits and dynamic commands are primary features.
+
+## Proposed details (review during relevant phases)
+Permission conflict precedence, default scope rules, exact data schemas, reward mailbox recovery strategy, configuration overrides, visual editors, audit retention, external providers, commercial release tiers and individual module features. The documents describe intended direction, not promises of parity or confirmed support.
+
+## Open / validation required
+- Verify current Paper, Folia, Velocity APIs, Java runtime matrix, and dependency availability; pin exact versions in Phase 0. Newer Minecraft versions are test targets, not unconditional support.
+- Prove standalone hybrid login feasibility with a controlled prototype; Velocity is preferred for hybrid deployments. No insecure fallback.
+- Prove Bukkit permission interoperability, wildcard behavior and third-party attachment handling. Do not claim drop-in LuckPerms replacement before testing.
+- Synchronous Vault compatibility vs. asynchronous remote economy; no blocking ticks or false success.
+- Dynamic root command registration/removal, inventory reward crash consistency, scoped cross-store atomicity, safe live reload.
+- Final identity collision/upgrade policy, name/domain/trademark clearance, commercial licensing and store/payment compliance.
+- Determine precise tenancy model, schema design, retention and recovery objectives, deployment resource requirements.

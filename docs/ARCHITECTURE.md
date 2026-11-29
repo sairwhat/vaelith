@@ -1,0 +1,33 @@
+# Architecture
+
+## Repository layout (target, create only as needed)
+```
+minecraft/             # Gradle multi-project: api, core, platform-paper, distribution
+  modules/             # Domain modules
+  integrations/        # External providers
+  proxy-velocity/      # Separate proxy artifact
+apps/backend/          # Fastify
+apps/dashboard/        # Next.js Panel
+apps/website/          # Next.js Web
+packages/protocol/     # Language-neutral JSON schemas
+packages/sdk/          # TS API client
+packages/ui/           # Shared web components
+infrastructure/        # Compose, Caddy, deployment scripts
+development/           # Local test setup (no committed server binaries)
+docs/
+```
+
+## Runtime
+One modular Minecraft JAR with explicit dependencies, feature toggles, initialization and reverse-order shutdown. Fail closed if a required module fails. Optional modules must expose capabilities; consumers validate availability. Shared services are injected via explicit interfaces; domain modules never update another module's tables directly. Public API is separate from platform internals. Extensions use normal plugin lifecycle, no custom JAR loader.
+
+Standalone: local gameplay and configuration authority, SQLite default or PostgreSQL. Connected: one plugin paired to a backend, local gameplay remains available; backend manages desired published configuration and synchronized read models. Network: scoped shared state owned by central services, local state remains local. The plugin initiates outbound TLS connections; no public plugin HTTP listener required. Each proxy/server has separate scoped credentials.
+
+Tenant → network → server and group. Every shared resource has tenant/network boundary and explicit scope (GLOBAL, GROUP, LOCAL). Group membership changes are versioned; overlapping memberships require deterministic applicability and explicit resource selection. Never conflate scope of a definition with scope of its runtime state (e.g., kit vs cooldown).
+
+Configuration: draft → validate → review → publish revision → apply atomically per server → acknowledge. Lower scopes may override allowed fields only; no override of protected security controls. Rollback configuration is not rollback of player transactions. Standalone file changes and connected revisions have distinct authority. In-game changes in connected mode use same authorized backend service.
+
+## Core services
+Scheduler, module lifecycle, storage, identity, auth, permissions, economy, commands, messages/localization, placeholders, actions/conditions/variables, menus, rewards, audit, network. Implement only when phase requires a concrete consumer. Use immutable snapshots for read-heavy state and bounded asynchronous execution.
+
+## Authority and outages
+Local state stays available if backend fails. Shared balance writes, kit reservations and permission mutations fail safely when authority unavailable. Cached permissions use bounded validity; privileged stale access is denied. Stats queue with bounded durable outbox, dedupe and explicit lag. Dashboard shows actual acknowledgements and stale/disconnected state. No split-brain reconciliation by last-write-wins for money or credentials.

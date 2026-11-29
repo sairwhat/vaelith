@@ -1,0 +1,36 @@
+# Roadmap
+
+All phases are planned. Phase 0 is the first authorized work only when the human submits the kickoff prompt. Scope and acceptance must be reviewed before each phase. Early risk prototypes and protocol fixtures are not deferred until the full module release.
+
+| Phase | Deliverable | Minimum acceptance |
+|---|---|---|
+| 00 | Repository, toolchain, architecture decisions | Reproducible build, minimal plugin smoke, verified version matrix and documented gaps |
+| 01 | Module lifecycle, VaelithScheduler | Real Paper/Folia scheduling, cancellation and startup/shutdown |
+| 02 | Storage and scoped identities | Both DB migrations, scope isolation and transaction tests |
+| 03 | Player identity | UUID/identity collision tests and stable profile mapping |
+| 04 | Auth and Velocity prototype | Premium verification, no fallback, pre-auth isolation; hybrid feasibility documented |
+| 05 | Ranks & Permissions | Deterministic resolver, expiry, inheritance and Bukkit integration tests |
+| 06 | Economy | Exact balances, atomic transfers, ledger, concurrent/idempotent tests |
+| 07 | Command engine | Policy validation, permissions, cooldowns, collision handling |
+| 08 | Essentials | Homes/warps/teleport and core utilities with Folia tests |
+| 09 | Actions, conditions, variables | Typed validation, execution limits, authorization and scoped state |
+| 10 | Menus and placeholders | Secure inventory sessions, data sources and click/drag regression |
+| 11 | Kits, rewards, mailbox | Eligibility, reservations, interrupted delivery recovery |
+| 12 | Custom commands and automation | Validated definitions, safe execution and registration limitations |
+| 13 | Chat and presentation | Scoped channels, signed-chat behavior and formatting tests |
+| 14 | Backend and Connect | Secure pairing, revision publish/ack, tenant isolation |
+| 15 | Panel | Role-scoped configuration forms and audit logs |
+| 16 | Network synchronization | Multi-server scope, outage and reconnect tests |
+| 17 | Moderation | Scoped punishments, cases, expiry and enforcement |
+| 18 | Statistics and leaderboards | Aggregation, dedupe, scoped rankings and privacy |
+| 19 | Studio visual editors | Draft validation, publish, preview, import review |
+| 20 | Web | Public pages, profiles and account linking |
+| 21 | Website builder | Safe components, branding, versioned publishing |
+| 22 | Storefront | Compliance review, verified webhooks, entitlement/recovery |
+| 23 | Migration tools | Dry-run and rollback for supported sources |
+| 24 | Backup and recovery | Restore drill and integrity verification |
+| 25 | Production hardening | Load, failure, security and platform matrix testing |
+| 26 | Developer docs | API contracts and reproducible extension example |
+| 27 | Distribution | License review, artifacts, installation/upgrade guide |
+
+Initial release scope should be cut around stable core gameplay and optional connected management; full visual editors, advanced moderation, storefront, physical/hybrid currency, auctions, quests, community templates and hosted SaaS are expansions. Backup, security, protocol and critical risk tests start early; late phases deepen them. Do not claim support for untested platforms.
