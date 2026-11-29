@@ -18,8 +18,8 @@ if (-not (Test-Path -LiteralPath $target.JarPath)) {
 }
 $null = Assert-DevServerConfiguration -Server $target
 $javaPath = (Get-Command $Java -ErrorAction Stop).Source
-$javaVersion = (& $javaPath -version 2>&1 | Out-String)
-if ($javaVersion -notmatch '"version"\s+"(?:25|2[6-9])(?:\.|")') {
+$javaVersion = (& $env:ComSpec /d /c "`"$javaPath`" -version 2>&1" | Out-String)
+if ($javaVersion -notmatch 'version\s+"(?:25|2[6-9])(?:\.|")') {
     throw "Java 25 or newer is required for the local Paper-derived server runtime. Detected: $javaVersion"
 }
 

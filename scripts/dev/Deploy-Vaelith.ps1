@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet("leaf")]
+    [ValidateSet("leaf", "folia")]
     [string] $Server
 )
 

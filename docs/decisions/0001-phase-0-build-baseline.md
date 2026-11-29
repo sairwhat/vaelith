@@ -23,7 +23,7 @@ The Paper API coordinate is a snapshot because that is the upstream coordinate f
 
 - A build requires a discoverable Java 21 JDK; system Gradle runtime may use Java 25.
 - A successful compile does not prove Paper or Folia runtime compatibility.
-- Plugin Folia support is not claimed and `folia-supported` is not set.
+- The command-only Phase 0 plugin declares Folia support after source audit and real Leaf/Folia smoke verification. This declaration does not cover later gameplay features; re-audit before adding stateful or scheduled work.
 - Project licensing remains undecided; distribution is blocked pending license review.
 
 ## Validation / tests

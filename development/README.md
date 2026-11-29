@@ -24,8 +24,8 @@ The provisioner creates `eula.txt` with `eula=false`. **Read and accept the Mine
 .\scripts\dev\Stop-DevServer.ps1 -Server leaf
 ```
 
-`Start-DevServer.ps1` and `Stop-DevServer.ps1` also accept `-Server folia` for host-only Folia smoke checks. Do not deploy Vaelith to Folia yet: its Folia scheduler ownership and `folia-supported` declaration have not been validated, and the plugin intentionally does not claim Folia support. `Test-Vaelith.ps1` is limited to Leaf for that reason. `Start-DevServer.ps1` uses Java 25 or newer from `JAVA_HOME` by default. Vaelith continues to compile against Paper API 1.21.11 and emit Java 21 bytecode; there is no Leaf API dependency.
+`Start-DevServer.ps1`, `Deploy-Vaelith.ps1`, `Test-Vaelith.ps1`, and `Stop-DevServer.ps1` accept either `leaf` or `folia`. The current Phase 0 plugin only logs lifecycle events and sends a command response; it does not access world, region, or entity state. Its `folia-supported` declaration is limited to this implementation and must be re-audited as functionality is added. `Start-DevServer.ps1` uses Java 25 or newer from `JAVA_HOME` by default. Vaelith continues to compile against Paper API 1.21.11 and emit Java 21 bytecode; there is no Leaf API dependency.
 
-The test command uses localhost RCON to execute Vaelith's version/status command and checks the configured localhost game port. Stop sends the server's `stop` command over RCON and waits for graceful exit; it never force-kills a timed-out server.
+The test command waits up to 180 seconds for local RCON, executes Vaelith's version/status command, and checks the configured localhost game port. Stop sends the server's `stop` command over RCON and waits for graceful exit; it never force-kills a timed-out server.
 
 Do not run a Minecraft server while deploying a plugin. Review local logs under each server directory when diagnosing failures. All downloaded binaries, EULA files, generated secrets, worlds, plugins, logs, and runtime files are excluded from Git.
