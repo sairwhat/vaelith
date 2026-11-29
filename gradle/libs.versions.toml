@@ -1,5 +1,9 @@
 [versions]
 paper-api = "1.21.11-R0.1-SNAPSHOT"
+junit = "5.13.4"
+junit-platform = "1.13.4"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junit-platform" }

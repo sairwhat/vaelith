@@ -1,0 +1,4 @@
+core:
+  scheduler:
+    max-pending-tasks: 4096
+    max-pending-async-tasks: 1024

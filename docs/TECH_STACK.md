@@ -2,10 +2,10 @@
 
 | Layer | Direction |
 |---|---|
-| Minecraft | Java 21 bytecode; Paper 1.21.11 API compilation baseline; Leaf 1.21.11 is the primary local development runtime; Paper upstream compatibility and Folia remain validation targets; use the server-appropriate JVM |
+| Minecraft | Java 21 bytecode; Paper 1.21.11 API compilation baseline; Leaf 1.21.11 is the primary local development runtime; native Paper/Folia schedulers are implemented; use the server-appropriate JVM |
 | Proxy | Velocity API; separate companion JAR |
 | Build | Gradle Kotlin DSL, wrapper, version catalog, Shadow as needed |
-| Scheduling | VaelithScheduler over native entity/region/global/async APIs; FoliaLib optional if justified |
+| Scheduling | VaelithScheduler over native entity/region/global/async APIs; implemented without FoliaLib |
 | Plugin libraries (candidates) | Adventure/MiniMessage, Configurate, JDBC, HikariCP, Flyway, Jackson, Caffeine, Argon2id implementation |
 | Backend | TypeScript, Fastify, Drizzle candidate, REST and WebSocket |
 | Web | Next.js, Tailwind, shadcn/ui, React Flow for later visual workflows |

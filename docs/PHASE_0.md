@@ -67,5 +67,5 @@ Provisioned 2026-11-29 using official metadata/download endpoints:
 
 - Select and document the project license before public artifact distribution.
 - Reconcile the Java 21 bytecode baseline with current server runtime requirements; Java bytecode compatibility does not guarantee server/plugin compatibility.
-- Implement `VaelithScheduler` and test ownership/cancellation before adding entity, region, asynchronous, or other stateful features in Phase 1. Re-audit Folia safety whenever behavior expands.
+- Phase 1 now implements `VaelithScheduler` with unit coverage and limited Leaf/Folia global/async runtime checks. Complete the player-driven entity/region migration and retirement checks in `docs/PHASE_1.md` before relying on those contexts for domain features; re-audit Folia safety whenever behavior expands.
 - Re-verify Paper/Folia and Velocity versions when implementation targets advance; documentation and available builds change over time.

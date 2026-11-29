@@ -7,5 +7,9 @@ description: A modular Minecraft management ecosystem.
 author: sairwhat
 commands:
   vaelith:
-    description: Shows the Vaelith plugin version and status.
-    usage: /vaelith
+    description: Shows Vaelith status or runs a scheduler diagnostic.
+    usage: /vaelith [scheduler-check [delay-ticks]]
+permissions:
+  vaelith.admin:
+    description: Allows running Vaelith scheduler diagnostics.
+    default: op
