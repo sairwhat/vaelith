@@ -8,3 +8,12 @@ pnpm-debug.log
 run/
 eula.txt
 *.log
+/development/*
+!/development/README.md
+!/development/paper/
+/development/paper/*
+!/development/paper/.gitkeep
+!/development/velocity/
+/development/velocity/*
+!/development/velocity/.gitkeep
+!/development/

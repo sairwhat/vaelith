@@ -5,6 +5,7 @@
 - Standalone, Connected, Network modes; same gameplay JAR where compatible.
 - Global, Group, Local scopes; PostgreSQL central, SQLite standalone default, Redis optional, YAML bootstrap.
 - Paper/Folia with Minecraft 1.21.11 minimum target, VaelithScheduler abstraction and native region-aware APIs as first choice.
+- Leaf 1.21.11 is the primary local development runtime; Paper API 1.21.11 remains the compile baseline, with no Leaf-specific API dependency. Paper and Folia remain platform validation targets.
 - Java 21 compilation target, Gradle Kotlin DSL, Fastify/TypeScript, Next.js, Tailwind/shadcn, pnpm monorepo, REST/WebSocket, Docker Compose/Caddy.
 - Multi-tenancy by design; self-hosted first. Phase approval model.
 - Unified permission groups with configurable categories; virtual multi-currency economy first, physical/hybrid later.

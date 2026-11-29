@@ -1,0 +1,31 @@
+# Local Minecraft development servers
+
+`leaf/` is the primary Vaelith development runtime. `folia/` is the parallel region-threading test runtime. `paper/` is reserved for future upstream compatibility checks; `velocity/` is reserved for a later phase. Their binaries and runtime state are intentionally not tracked.
+
+## Provision
+
+From the repository root, run:
+
+```powershell
+.\scripts\dev\Provision-DevServers.ps1
+```
+
+The script downloads the latest stable Leaf and Folia builds for Minecraft 1.21.11 from their official download services, verifies SHA-256 and file size, and records the results locally in each server directory. Leaf and Folia bind to `127.0.0.1` on ports 25565 and 25566 respectively. RCON is enabled on localhost-only ports 25575 and 25576 with randomly generated local-only passwords.
+
+The provisioner creates `eula.txt` with `eula=false`. **Read and accept the Minecraft EULA yourself** by changing it to `eula=true` in each environment you choose to run. The start script refuses to launch if it is not accepted. No server is started by provisioning.
+
+## Build, deploy, run and test
+
+```powershell
+.\scripts\dev\Build-Vaelith.ps1
+.\scripts\dev\Deploy-Vaelith.ps1 -Server leaf
+.\scripts\dev\Start-DevServer.ps1 -Server leaf
+.\scripts\dev\Test-Vaelith.ps1 -Server leaf
+.\scripts\dev\Stop-DevServer.ps1 -Server leaf
+```
+
+`Start-DevServer.ps1` and `Stop-DevServer.ps1` also accept `-Server folia` for host-only Folia smoke checks. Do not deploy Vaelith to Folia yet: its Folia scheduler ownership and `folia-supported` declaration have not been validated, and the plugin intentionally does not claim Folia support. `Test-Vaelith.ps1` is limited to Leaf for that reason. `Start-DevServer.ps1` uses Java 25 or newer from `JAVA_HOME` by default. Vaelith continues to compile against Paper API 1.21.11 and emit Java 21 bytecode; there is no Leaf API dependency.
+
+The test command uses localhost RCON to execute Vaelith's version/status command and checks the configured localhost game port. Stop sends the server's `stop` command over RCON and waits for graceful exit; it never force-kills a timed-out server.
+
+Do not run a Minecraft server while deploying a plugin. Review local logs under each server directory when diagnosing failures. All downloaded binaries, EULA files, generated secrets, worlds, plugins, logs, and runtime files are excluded from Git.

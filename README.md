@@ -16,3 +16,5 @@ Planning documents distinguish approved direction from proposed details and unve
 Build the Paper plugin with `.\gradlew.bat clean build`. Gradle uses the Java 21 toolchain for Java 21 bytecode; the server runtime requirements are documented in `docs/PHASE_0.md`. The root pnpm workspace pins its package manager version and keeps shared, language-neutral schemas under `packages/protocol/`.
 
 To build the JavaScript workspace, run `pnpm install --frozen-lockfile`. See `docs/TESTING.md` for runtime smoke-test setup; no server binary is included.
+
+Leaf 1.21.11 is the primary local development runtime. Provisioned server binaries and runtime data are local-only; setup and scripts are documented in [`development/README.md`](development/README.md).
