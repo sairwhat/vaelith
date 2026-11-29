@@ -1,7 +1,11 @@
 # Phase 1 — core infrastructure
 
-Status: awaiting human approval (not approved).
+Status: approved by the human on 2026-11-30, with compatibility gaps explicitly deferred.
 Verified: 2026-11-30.
+
+## Approval record
+
+The human explicitly approved Phase 1 on 2026-11-30 while acknowledging and deferring the outstanding tests listed in `docs/COMPATIBILITY.md`. Independent-region concurrency must be verified before approving gameplay features that rely on those guarantees. All three deferred compatibility checks must be completed before production release. This approval covers Phase 1 only.
 
 ## Delivered
 
