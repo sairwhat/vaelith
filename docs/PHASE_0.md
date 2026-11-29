@@ -1,7 +1,9 @@
 # Phase 0 — foundation and compatibility record
 
-Status: awaiting approval (not manually approved).
+Status: approved by the human on 2026-11-29.
 Verified: 2026-11-29.
+
+Approval record: The human explicitly approved Phase 0 on 2026-11-29. This approves Phase 0 only and does not constitute approval for Phase 1 or later phases.
 
 ## Implemented baseline
 

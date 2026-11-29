@@ -1,6 +1,6 @@
 # ADR 0001 — Phase 0 build baseline
 
-Status: proposed for human review
+Status: accepted
 Date: 2026-11-29
 
 ## Context and evidence
@@ -28,4 +28,4 @@ The Paper API coordinate is a snapshot because that is the upstream coordinate f
 
 ## Validation / tests
 
-See `docs/PHASE_0.md` and `docs/TESTING.md`. Human approval reference: none.
+See `docs/PHASE_0.md` and `docs/TESTING.md`. Human approval reference: explicit Phase 0 approval recorded in `docs/PHASE_0.md` on 2026-11-29.
