@@ -19,12 +19,12 @@ The provisioner creates `eula.txt` with `eula=false`. **Read and accept the Mine
 ```powershell
 .\scripts\dev\Build-Vaelith.ps1
 .\scripts\dev\Deploy-Vaelith.ps1 -Server leaf
-.\scripts\dev\Start-DevServer.ps1 -Server leaf
+.\scripts\dev\Start-DevServer.ps1 -Server leaf -Xms 512m -Xmx 1G
 .\scripts\dev\Test-Vaelith.ps1 -Server leaf
 .\scripts\dev\Stop-DevServer.ps1 -Server leaf
 ```
 
-`Start-DevServer.ps1`, `Deploy-Vaelith.ps1`, `Test-Vaelith.ps1`, and `Stop-DevServer.ps1` accept either `leaf` or `folia`. The Phase 1 plugin provides core configuration, module/service lifecycle, and the `VaelithScheduler`; no domain/gameplay modules are included. `/vaelith scheduler-check` is an operator-only diagnostic for scheduler ownership and cancellation. Its `folia-supported` declaration is limited to this implementation and must be re-audited as functionality is added. `Start-DevServer.ps1` uses Java 25 or newer from `JAVA_HOME` by default. Vaelith continues to compile against Paper API 1.21.11 and emit Java 21 bytecode; there is no Leaf API dependency.
+`Start-DevServer.ps1`, `Deploy-Vaelith.ps1`, `Test-Vaelith.ps1`, and `Stop-DevServer.ps1` accept either `leaf` or `folia`. The start script defaults to `-Xms1G -Xmx2G`; override these with validated `-Xms` and `-Xmx` values from 1K through 64G, where the initial heap may not exceed the maximum. The successful PostgreSQL smoke configuration on the memory-constrained development host was `-Xms512m -Xmx1G`. The Phase 1 plugin provides core configuration, module/service lifecycle, and the `VaelithScheduler`; no domain/gameplay modules are included. `/vaelith scheduler-check` is an operator-only diagnostic for scheduler ownership and cancellation. Its `folia-supported` declaration is limited to this implementation and must be re-audited as functionality is added. `Start-DevServer.ps1` uses Java 25 or newer from `JAVA_HOME` by default. Vaelith continues to compile against Paper API 1.21.11 and emit Java 21 bytecode; there is no Leaf API dependency.
 
 The test command waits up to 180 seconds for local RCON, executes Vaelith's version/status command, and checks the configured localhost game port. Stop sends the server's `stop` command over RCON and waits for graceful exit; it never force-kills a timed-out server.
 

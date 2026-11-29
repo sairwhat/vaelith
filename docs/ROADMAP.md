@@ -1,6 +1,6 @@
 # Roadmap
 
-Phase 0 was approved on 2026-11-29 and Phase 1 was approved on 2026-11-30 with three compatibility checks explicitly deferred in `docs/COMPATIBILITY.md`. Phase 2 — Storage & Scope Management — is implemented on its authorized feature branch and **awaiting human approval**. Phase 3 and later remain planned and unauthorized. Scope and acceptance must be reviewed before each phase. Early risk prototypes and protocol fixtures are not deferred until the full module release.
+Phase 0 was approved on 2026-11-29 and Phase 1 was approved on 2026-11-30 with three compatibility checks explicitly deferred in `docs/COMPATIBILITY.md`. Phase 2 — Storage & Scope Management — implementation and Compose-backed PostgreSQL verification are complete on its authorized feature branch and **awaiting human approval**. Phase 3 and later remain planned and unauthorized. Scope and acceptance must be reviewed before each phase. Early risk prototypes and protocol fixtures are not deferred until the full module release.
 
 | Phase | Deliverable | Minimum acceptance |
 |---|---|---|

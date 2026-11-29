@@ -1,0 +1,5 @@
+CREATE TABLE migration_failure_probe (
+    id INTEGER PRIMARY KEY
+);
+
+THIS IS INTENTIONALLY INVALID SQL;

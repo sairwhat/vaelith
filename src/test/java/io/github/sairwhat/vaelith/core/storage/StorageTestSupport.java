@@ -68,6 +68,26 @@ final class StorageTestSupport {
             int workerThreads,
             int queueCapacity
     ) {
+        return startPostgresql(
+                dataDirectory,
+                jdbcUrl,
+                username,
+                password,
+                workerThreads,
+                queueCapacity,
+                TEST_MIGRATIONS
+        );
+    }
+
+    static StorageService startPostgresql(
+            Path dataDirectory,
+            String jdbcUrl,
+            String username,
+            String password,
+            int workerThreads,
+            int queueCapacity,
+            List<String> migrationLocations
+    ) {
         StorageConfiguration configuration = new StorageConfiguration(
                 StorageProvider.POSTGRESQL,
                 Path.of("unused.db"),
@@ -86,7 +106,7 @@ final class StorageTestSupport {
                 dataDirectory,
                 Map.of("VAELITH_TEST_POSTGRES_PASSWORD", password),
                 logger(),
-                TEST_MIGRATIONS
+                migrationLocations
         );
     }
 
