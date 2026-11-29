@@ -11,3 +11,5 @@
 Acceptance: real Paper and Folia startup/shutdown, simultaneous players in independent regions, cross-region teleport and inventory operations, asynchronous storage failures and no reported thread violations. Record exact builds and logs; a `folia-supported` flag is not evidence.
 
 Phase 0 verification: the command-only Vaelith plugin passed startup, RCON command, and shutdown on Folia 1.21.11 build 14 (Java 25). This does not satisfy the broader acceptance above or validate scheduler ownership for features that access entities, regions, world state, or asynchronous work.
+
+Phase 1 adds `VaelithScheduler` backed by the native Paper entity/region/global/async schedulers. On Folia 1.21.11 build 14, player diagnostics verified entity/region/global/async ownership; a cross-region teleport completed before the delayed entity callback, and disconnect exercised entity retirement. Updated-artifact shutdown cancelled queued work. Two-player independent-region concurrency, Paper runtime coverage, and a real-server callback already in flight during shutdown remain gaps; see `docs/PHASE_1.md`.

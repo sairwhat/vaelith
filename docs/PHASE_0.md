@@ -67,5 +67,5 @@ Provisioned 2026-11-29 using official metadata/download endpoints:
 
 - Select and document the project license before public artifact distribution.
 - Reconcile the Java 21 bytecode baseline with current server runtime requirements; Java bytecode compatibility does not guarantee server/plugin compatibility.
-- Implement `VaelithScheduler` and test ownership/cancellation before adding entity, region, asynchronous, or other stateful features in Phase 1. Re-audit Folia safety whenever behavior expands.
+- Phase 1 implements `VaelithScheduler` and was approved on 2026-11-30 after Leaf/Folia player checks. The explicitly deferred independent-region, real-server in-flight shutdown, and upstream Paper checks are tracked in `docs/COMPATIBILITY.md`; require concurrency evidence before approving dependent gameplay features and complete all three before production release. Re-audit Folia safety whenever behavior expands.
 - Re-verify Paper/Folia and Velocity versions when implementation targets advance; documentation and available builds change over time.

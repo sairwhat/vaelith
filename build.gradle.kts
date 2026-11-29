@@ -14,6 +14,9 @@ repositories {
 
 dependencies {
     compileOnly(libs.paper.api)
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.paper.api)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 dependencyLocking {
@@ -27,6 +30,10 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.release.set(21)
     options.encoding = "UTF-8"
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 val pluginVersion = project.version.toString()
