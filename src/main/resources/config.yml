@@ -2,3 +2,17 @@ core:
   scheduler:
     max-pending-tasks: 4096
     max-pending-async-tasks: 1024
+storage:
+  provider: sqlite
+  worker-threads: 4
+  max-queued-transactions: 256
+  sqlite:
+    file: vaelith.db
+    busy-timeout-ms: 5000
+  postgresql:
+    jdbc-url: jdbc:postgresql://127.0.0.1:54329/vaelith
+    username: vaelith
+    password-env: VAELITH_POSTGRES_PASSWORD
+    ssl-mode: verify-full
+    connection-timeout-ms: 5000
+    socket-timeout-ms: 30000

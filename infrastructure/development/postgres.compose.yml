@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:18.7-alpine3.23
+    environment:
+      POSTGRES_USER: vaelith_admin
+      POSTGRES_DB: vaelith_admin
+      POSTGRES_PASSWORD: ${VAELITH_POSTGRES_ADMIN_PASSWORD:?Set VAELITH_POSTGRES_ADMIN_PASSWORD in the env file}
+      VAELITH_POSTGRES_PASSWORD: ${VAELITH_POSTGRES_PASSWORD:?Set VAELITH_POSTGRES_PASSWORD in the env file}
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - vaelith-dev-postgres-data:/var/lib/postgresql
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/10-vaelith-role.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  vaelith-dev-postgres-data:

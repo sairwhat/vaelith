@@ -10,4 +10,8 @@ Studio: predefined typed actions; no arbitrary scripts by default. Authorize pub
 
 Audit: actor, scope, target, outcome, redacted before/after, timestamp, correlation ID. Protect logs from unauthorized edits; retention configurable subject to law. Sensitive changes require confirmation/reauthentication as appropriate. No blanket claim of tamper-proof logs. Security review and abuse tests before public deployment.
 
-Core runtime configuration is type/range validated and plugin startup fails closed on invalid scheduler limits. Asynchronous scheduler work is bounded by configuration; async callbacks must not access Bukkit state. Scheduler/module errors are logged with component context, and credentials must not be included in callback messages or exception text.
+Core and storage configuration is type/range validated. Invalid configuration fails plugin startup. Asynchronous scheduler and database work is bounded; storage callbacks must not access Bukkit state. Scheduler/module errors are logged with component context, and credentials must not be included in callback messages or exception text.
+
+PostgreSQL passwords are read from the environment variable named by `storage.postgresql.password-env`; the password is not stored in YAML or a JDBC URL. JDBC URLs containing user-info or query parameters are rejected. TLS defaults to `verify-full`; the only accepted non-TLS mode is `disable` for `localhost`, `127.0.0.1`, or `::1`. Development Compose binds only to loopback, reads an ignored `.env`, and uses a separate non-superuser Vaelith database role. Keep that setup local-only.
+
+`StorageScope` is a stable exact isolation key, not an authorization token. Trusted in-process repositories must authorize before selecting the scope and bind `StorageTransaction.scopePredicate()` to every scoped read/write. Group membership and tenant/network ownership checks remain the responsibility of the authoritative domain service; never use usernames as scope IDs.

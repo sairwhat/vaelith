@@ -1,0 +1,9 @@
+\getenv app_password VAELITH_POSTGRES_PASSWORD
+CREATE ROLE vaelith
+    WITH LOGIN
+    NOSUPERUSER
+    NOCREATEDB
+    NOCREATEROLE
+    NOINHERIT
+    PASSWORD :'app_password';
+CREATE DATABASE vaelith OWNER vaelith;

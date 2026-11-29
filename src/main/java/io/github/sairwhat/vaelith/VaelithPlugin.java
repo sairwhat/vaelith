@@ -9,6 +9,8 @@ import io.github.sairwhat.vaelith.core.scheduler.PaperVaelithScheduler;
 import io.github.sairwhat.vaelith.core.scheduler.TaskHandle;
 import io.github.sairwhat.vaelith.core.scheduler.VaelithScheduler;
 import io.github.sairwhat.vaelith.core.service.ServiceRegistry;
+import io.github.sairwhat.vaelith.core.storage.StorageConfiguration;
+import io.github.sairwhat.vaelith.core.storage.StorageModule;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -31,10 +33,17 @@ public final class VaelithPlugin extends JavaPlugin implements CommandExecutor {
         try {
             saveDefaultConfig();
             CoreConfiguration configuration = CoreConfiguration.from(getConfig());
+            StorageConfiguration storageConfiguration = StorageConfiguration.from(getConfig());
             ServiceRegistry services = new ServiceRegistry();
             scheduler = new PaperVaelithScheduler(this, getServer(), configuration, logger.child("Scheduler"));
             moduleManager = new ModuleManager(services, logger.child("Modules"));
             moduleManager.register(new CoreInfrastructureModule(configuration, scheduler));
+            moduleManager.register(new StorageModule(
+                    this,
+                    storageConfiguration,
+                    getDataFolder().toPath(),
+                    scheduler
+            ));
             moduleManager.start();
 
             PluginCommand command = Objects.requireNonNull(getCommand("vaelith"), "vaelith command is missing");

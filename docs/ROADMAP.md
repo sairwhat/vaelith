@@ -1,12 +1,12 @@
 # Roadmap
 
-Phase 0 was approved on 2026-11-29 and Phase 1 was approved on 2026-11-30 with three compatibility checks explicitly deferred in `docs/COMPATIBILITY.md`. Phase 2 — Storage & Scope Management — is authorized and in progress on its feature branch. Phase 3 and later remain planned and unauthorized. Scope and acceptance must be reviewed before each phase. Early risk prototypes and protocol fixtures are not deferred until the full module release.
+Phase 0 was approved on 2026-11-29 and Phase 1 was approved on 2026-11-30 with three compatibility checks explicitly deferred in `docs/COMPATIBILITY.md`. Phase 2 — Storage & Scope Management — is implemented on its authorized feature branch and **awaiting human approval**. Phase 3 and later remain planned and unauthorized. Scope and acceptance must be reviewed before each phase. Early risk prototypes and protocol fixtures are not deferred until the full module release.
 
 | Phase | Deliverable | Minimum acceptance |
 |---|---|---|
 | 00 | Repository, toolchain, architecture decisions | Reproducible build, Leaf/Folia minimal plugin smoke, verified version matrix and documented gaps — **approved 2026-11-29** |
 | 01 | Module lifecycle, VaelithScheduler | Module/service lifecycle, bounded native scheduling, cancellation, validated config, automated tests and Leaf/Folia checks — **approved 2026-11-30; independent-region concurrency, real-server in-flight shutdown, and Paper runtime checks deferred (see compatibility matrix)** |
-| 02 | Storage and scope management | SQLite default, PostgreSQL alternative, versioned migrations, bounded async transactions, validated Global/Group/Local scopes — **in progress** |
+| 02 | Storage and scope management | SQLite default, PostgreSQL alternative, versioned migrations, bounded async transactions, validated Global/Group/Local scopes — **awaiting approval** |
 | 03 | Player identity | UUID/identity collision tests and stable profile mapping |
 | 04 | Auth and Velocity prototype | Premium verification, no fallback, pre-auth isolation; hybrid feasibility documented |
 | 05 | Ranks & Permissions | Deterministic resolver, expiry, inheritance and Bukkit integration tests |

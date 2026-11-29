@@ -6,7 +6,7 @@
 | Proxy | Velocity API; separate companion JAR |
 | Build | Gradle Kotlin DSL, wrapper, version catalog, Shadow as needed |
 | Scheduling | VaelithScheduler over native entity/region/global/async APIs; implemented without FoliaLib |
-| Plugin libraries (candidates) | Adventure/MiniMessage, Configurate, JDBC, HikariCP, Flyway, Jackson, Caffeine, Argon2id implementation |
+| Plugin libraries | Phase 2 proposes HikariCP 7.1.0, Flyway Open Source 13.13.0, SQLite JDBC 3.54.1.0, and PostgreSQL JDBC 42.7.15; review `docs/ADR/0003-storage-runtime.md`. Other candidates remain unselected. |
 | Backend | TypeScript, Fastify, Drizzle candidate, REST and WebSocket |
 | Web | Next.js, Tailwind, shadcn/ui, React Flow for later visual workflows |
 | Storage | SQLite, PostgreSQL; optional Redis |
@@ -14,4 +14,4 @@
 | Tests | JUnit, Testcontainers, Vitest, Playwright; real Paper/Folia/Velocity tests |
 | Deployment | Docker Compose, Caddy, GitHub Actions |
 
-Phase 0 must verify current official docs, licenses, availability and supported versions before pinning exact dependencies. Do not add libraries until needed. No NMS unless an approved, isolated compatibility adapter is unavoidable.
+Phase 0 verified the toolchain baseline. Phase 2 verifies and pins only the storage dependencies required for its deliverable; decisions remain proposed until Phase 2 approval. Do not add libraries until needed. No NMS unless an approved, isolated compatibility adapter is unavoidable.

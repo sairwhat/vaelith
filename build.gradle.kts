@@ -1,5 +1,6 @@
 plugins {
     java
+    alias(libs.plugins.shadow)
 }
 
 group = "io.github.sairwhat"
@@ -14,8 +15,17 @@ repositories {
 
 dependencies {
     compileOnly(libs.paper.api)
+    implementation(libs.hikari)
+    implementation(libs.flyway.core)
+    runtimeOnly(libs.flyway.postgresql) {
+        exclude(group = "org.flywaydb", module = "flyway-database-cockroachdb")
+    }
+    runtimeOnly(libs.sqlite.jdbc)
+    runtimeOnly(libs.postgresql.jdbc)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.paper.api)
+    testImplementation(libs.testcontainers.postgresql)
+    testImplementation(libs.testcontainers.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
@@ -34,6 +44,24 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+tasks.jar {
+    archiveClassifier.set("plain")
+}
+
+tasks.shadowJar {
+    archiveClassifier.set("")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    mergeServiceFiles()
+    filesMatching("META-INF/services/**") {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
+    failOnDuplicateEntries = true
+    from("docs/THIRD_PARTY_NOTICES.md") {
+        into("META-INF")
+        rename { "VAELITH-THIRD-PARTY-NOTICES.md" }
+    }
 }
 
 val pluginVersion = project.version.toString()

@@ -6,6 +6,7 @@
 - Use async teleport APIs where supported; do not block on futures. Cross-region operations are coordinated steps, not one global task. Handle timeouts, disconnects and world unload.
 - Immutable permission/config snapshots; concurrent collections alone are not sufficient for compound invariants. Use atomic transactions or explicit synchronization without holding locks across callbacks.
 - Cancel tasks, reject new work and bound draining during disable. No thread leaks or unsafe plugin-wide reload.
+- Storage opens providers and applies migrations asynchronously. Transactions run on a bounded storage-owned executor and never access Bukkit. Shutdown rejects/cancels pending work and closes the pool off the server thread; storage work must not depend on Folia scheduler ownership.
 - Inventory events: identify custom holders, block prohibited click/drag paths, defer open/close where required, revalidate menu session and permissions. Test shifts, hotbar swaps, double clicks, cursor items and disconnects.
 
 Acceptance: real Paper and Folia startup/shutdown, simultaneous players in independent regions, cross-region teleport and inventory operations, asynchronous storage failures and no reported thread violations. Record exact builds and logs; a `folia-supported` flag is not evidence.
