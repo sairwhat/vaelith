@@ -1,10 +1,10 @@
 # Roadmap
 
-All phases are planned. Phase 0 is the first authorized work only when the human submits the kickoff prompt. Scope and acceptance must be reviewed before each phase. Early risk prototypes and protocol fixtures are not deferred until the full module release.
+Phase 0 implementation is ready for human review and awaiting approval; manual server smoke acceptance remains outstanding. All later phases remain planned and unauthorized. Scope and acceptance must be reviewed before each phase. Early risk prototypes and protocol fixtures are not deferred until the full module release.
 
 | Phase | Deliverable | Minimum acceptance |
 |---|---|---|
-| 00 | Repository, toolchain, architecture decisions | Reproducible build, minimal plugin smoke, verified version matrix and documented gaps |
+| 00 | Repository, toolchain, architecture decisions | Reproducible build, minimal plugin smoke, verified version matrix and documented gaps — **awaiting approval** |
 | 01 | Module lifecycle, VaelithScheduler | Real Paper/Folia scheduling, cancellation and startup/shutdown |
 | 02 | Storage and scoped identities | Both DB migrations, scope isolation and transaction tests |
 | 03 | Player identity | UUID/identity collision tests and stable profile mapping |

@@ -1,0 +1,10 @@
+.gradle/
+build/
+out/
+.idea/
+*.iml
+node_modules/
+pnpm-debug.log
+run/
+eula.txt
+*.log

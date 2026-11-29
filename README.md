@@ -1,12 +1,18 @@
-# Vaelith — planning repository
+# Vaelith
 
-Vaelith is a plugin-first Minecraft management ecosystem for standalone servers and networks. This pack contains planning documents, not implemented software. Copy the contents into the root of a new Git repository, then give the coding agent `PHASE_0_PROMPT.md`.
+Vaelith is a plugin-first Minecraft management ecosystem for standalone servers and networks. Phase 0 establishes the build foundation and a minimal Paper plugin; gameplay modules and connected services remain out of scope until their phases are authorized.
 
 ## Start here
 
 1. Read `AGENTS.md`, `docs/VISION.md`, `docs/DECISIONS.md`, and `docs/ROADMAP.md`.
-2. Read the relevant architecture, security, storage, protocol, and module specifications before implementing a phase.
-3. Resolve only the open decisions needed for the current phase; document them in `docs/decisions/`.
+2. Read relevant architecture, security, storage, protocol, and module specifications before implementing a phase.
+3. Resolve only decisions needed for the authorized phase; document them in `docs/decisions/`.
 4. Run and record acceptance tests. Obtain human approval before advancing phases.
 
-All documents are initial planning drafts. The approved direction is distinct from proposed implementation details and unverified compatibility targets. No source code, dependency versions, server distributions or credentials are bundled.
+Planning documents distinguish approved direction from proposed details and unverified targets. No Minecraft server binaries, EULA acceptance, credentials, or runtime data are committed.
+
+## Build and test
+
+Build the Paper plugin with `.\gradlew.bat clean build`. Gradle uses the Java 21 toolchain for Java 21 bytecode; the server runtime requirements are documented in `docs/PHASE_0.md`. The root pnpm workspace pins its package manager version and keeps shared, language-neutral schemas under `packages/protocol/`.
+
+To build the JavaScript workspace, run `pnpm install --frozen-lockfile`. See `docs/TESTING.md` for runtime smoke-test setup; no server binary is included.
