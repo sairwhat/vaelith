@@ -228,6 +228,7 @@ public final class PaperVaelithScheduler implements VaelithScheduler {
                     return;
                 }
                 state = TaskState.RUNNING;
+                nativeTask = null;
             }
             try {
                 action.run();
@@ -244,6 +245,7 @@ public final class PaperVaelithScheduler implements VaelithScheduler {
                     return;
                 }
                 state = TaskState.COMPLETED;
+                nativeTask = null;
                 release();
             }
             try {
@@ -257,6 +259,7 @@ public final class PaperVaelithScheduler implements VaelithScheduler {
             synchronized (lock) {
                 if (state == TaskState.QUEUED) {
                     state = TaskState.CANCELLED;
+                    nativeTask = null;
                     release();
                 }
             }
@@ -266,6 +269,7 @@ public final class PaperVaelithScheduler implements VaelithScheduler {
             synchronized (lock) {
                 if (state == TaskState.RUNNING) {
                     state = terminalState;
+                    nativeTask = null;
                     release();
                 }
             }
@@ -287,6 +291,7 @@ public final class PaperVaelithScheduler implements VaelithScheduler {
                 }
                 state = TaskState.CANCELLED;
                 taskToCancel = nativeTask;
+                nativeTask = null;
                 release();
             }
             if (taskToCancel != null) {

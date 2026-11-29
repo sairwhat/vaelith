@@ -24,6 +24,8 @@ import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -260,6 +262,40 @@ class PaperVaelithSchedulerTest {
         assertTrue(failed.isDone());
         assertEquals(0, scheduler.pendingTaskCount());
         scheduler.close();
+    }
+
+    @Test
+    void terminalHandlesReleaseNativeTaskReferences() throws ReflectiveOperationException {
+        FakeBackend backend = new FakeBackend();
+        PaperVaelithScheduler scheduler = scheduler(backend, 10, 10);
+        TaskHandle completed = scheduler.scheduleGlobal(1, () -> {
+        });
+        TaskHandle cancelled = scheduler.scheduleGlobal(1, () -> {
+        });
+        TaskHandle retired = scheduler.scheduleEntity(
+                proxy(Entity.class), 1, ignored -> {
+                }, () -> {
+                }
+        );
+
+        assertNotNull(nativeTaskReference(completed));
+        assertNotNull(nativeTaskReference(cancelled));
+        assertNotNull(nativeTaskReference(retired));
+
+        backend.tasks.get(0).fire();
+        assertTrue(cancelled.cancel());
+        backend.tasks.get(2).retire();
+
+        assertNull(nativeTaskReference(completed));
+        assertNull(nativeTaskReference(cancelled));
+        assertNull(nativeTaskReference(retired));
+        scheduler.close();
+    }
+
+    private static Object nativeTaskReference(TaskHandle handle) throws ReflectiveOperationException {
+        var field = handle.getClass().getDeclaredField("nativeTask");
+        field.setAccessible(true);
+        return field.get(handle);
     }
 
     private static PaperVaelithScheduler scheduler(FakeBackend backend, int maxPending, int maxAsync) {
