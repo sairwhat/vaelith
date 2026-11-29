@@ -9,3 +9,5 @@
 - Inventory events: identify custom holders, block prohibited click/drag paths, defer open/close where required, revalidate menu session and permissions. Test shifts, hotbar swaps, double clicks, cursor items and disconnects.
 
 Acceptance: real Paper and Folia startup/shutdown, simultaneous players in independent regions, cross-region teleport and inventory operations, asynchronous storage failures and no reported thread violations. Record exact builds and logs; a `folia-supported` flag is not evidence.
+
+Phase 0 verification: the command-only Vaelith plugin passed startup, RCON command, and shutdown on Folia 1.21.11 build 14 (Java 25). This does not satisfy the broader acceptance above or validate scheduler ownership for features that access entities, regions, world state, or asynchronous work.

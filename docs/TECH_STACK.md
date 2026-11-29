@@ -2,7 +2,7 @@
 
 | Layer | Direction |
 |---|---|
-| Minecraft | Java 21 bytecode; Paper 1.21.11 API baseline; Folia first-class; newer versions tested with appropriate JVM |
+| Minecraft | Java 21 bytecode; Paper 1.21.11 API compilation baseline; Leaf 1.21.11 is the primary local development runtime; Paper upstream compatibility and Folia remain validation targets; use the server-appropriate JVM |
 | Proxy | Velocity API; separate companion JAR |
 | Build | Gradle Kotlin DSL, wrapper, version catalog, Shadow as needed |
 | Scheduling | VaelithScheduler over native entity/region/global/async APIs; FoliaLib optional if justified |

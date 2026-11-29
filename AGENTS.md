@@ -3,6 +3,7 @@
 ## Working agreement
 - Read this file and relevant documents before changing code. The human controls phase approval. Do not silently promote a proposal to an approved decision.
 - Work on one authorized phase. Inspect existing files and preserve unrelated work. Report conflicts or missing prerequisites; make reversible local choices only when documented.
+- Git operations are authorized for phase work: inspect branches/remotes, create and switch to `develop` and descriptive feature branches, stage, commit, and push to `origin`. Never merge into `main` without explicit human approval; never force-push or overwrite unrelated work.
 - Prefer simple working code and public platform APIs. No speculative frameworks, empty future modules, silent fallbacks or unnecessary dependencies.
 - Use Java 21-compatible bytecode for the Minecraft baseline; use Gradle Kotlin DSL and pinned dependencies/wrappers. The TypeScript workspace uses pnpm. Verify actual version and API compatibility before pinning.
 - Folia safety is mandatory: entity/region/global/async ownership through VaelithScheduler, no blocking tick threads, no unsafe cross-region reads or writes, bounded queues and cancellation on shutdown. Read FOLIA.md.

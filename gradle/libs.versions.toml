@@ -1,0 +1,5 @@
+[versions]
+paper-api = "1.21.11-R0.1-SNAPSHOT"
+
+[libraries]
+paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }

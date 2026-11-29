@@ -1,0 +1,11 @@
+name: Vaelith
+version: '${version}'
+main: io.github.sairwhat.vaelith.VaelithPlugin
+api-version: '1.21.11'
+folia-supported: true
+description: A modular Minecraft management ecosystem.
+author: sairwhat
+commands:
+  vaelith:
+    description: Shows the Vaelith plugin version and status.
+    usage: /vaelith
