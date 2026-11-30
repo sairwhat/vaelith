@@ -2,7 +2,7 @@
 
 - Status: Accepted with prototype gate by human approval on 2026-11-30
 - Date: 2026-11-30
-- Approval reference: Human Phase 4A approval on 2026-11-30. No production proxy authentication is authorized until the Phase 4B.2 feasibility gate succeeds and is separately approved.
+- Approval reference: Human Phase 4A approval on 2026-11-30. Phase 4B.2 was approved on 2026-11-30 as feasibility only; production proxy authentication remains separately gated.
 
 ## Context and evidence
 
@@ -33,7 +33,7 @@ Velocity modern forwarding uses a MAC-protected payload and is recommended over 
 
 ## Phase 4B.2 gate and implementation status
 
-The human approved the challenge-bound assertion direction with the conditions above and separately authorized the Phase 4B.2 isolated feasibility prototype on 2026-11-30. Phase 4B.1 defines only the restricted `TRUSTED_VELOCITY` evidence contract; it includes no Velocity companion or assertion encoder/verifier and cannot authenticate a proxy session. The public-message source, delivery order, subject/session binding, key rotation/revocation, and failure cases must pass the isolated feasibility gate and receive separate approval before any production implementation.
+The human approved the challenge-bound assertion direction with the conditions above and authorized the Phase 4B.2 isolated feasibility prototype on 2026-11-30. Its evidence was approved on 2026-11-30 as feasibility only: normal source/order/current-backend binding and switching passed on Leaf and Folia. Phase 4B.1 defines only the restricted `TRUSTED_VELOCITY` evidence contract; it includes no Velocity companion or assertion encoder/verifier and cannot authenticate a proxy session. Adversarial concurrent switching, reconnect/replay, offline-forwarded-session rejection at the assertion boundary, private backend reachability, and remaining production runtime gates are still mandatory. Production Velocity authentication requires their completion and separate human approval.
 
 ## Validation / tests
 
