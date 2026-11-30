@@ -1,9 +1,13 @@
 # Phase 3 — Player Identity
 
-**Status:** Implementation complete; awaiting human approval.
+**Status:** Approved by the human on 2026-11-30.
 **Branch:** `feature/phase-3-player-identity`
-**Approval:** Not granted. Phase 4 and later remain unauthorized.
+**Approval:** Phase 3 implementation and verification approved. ADR-0005's architectural decisions remain proposed and were not approved by this decision.
 **Decision record:** `docs/ADR/0005-player-identity-foundation.md` remains proposed.
+
+## Approval record
+
+The human explicitly approved the Phase 3 implementation and verification results on 2026-11-30. This approves Phase 3 only; it does not accept ADR-0005's proposed architectural decisions or waive the compatibility and licensing requirements listed below. Phase 4A — Authentication Architecture and Feasibility — is separately authorized. Production authentication, Phase 4B, and later phases are not authorized.
 
 ## Delivered
 
@@ -40,6 +44,5 @@ Authentication, account linking/merging, permissions, economy, backend, web, and
 
 ## Decisions and next dependencies
 
-- ADR-0005 is proposed, not approved. The network-global identity namespace, provenance policy, local cache staleness, and session lifecycle contract remain subject to human Phase 3 approval.
-- Phase 3 must not be treated as approved by this implementation record. The real-player Leaf/Folia lifecycle evidence is now recorded for human review before approval.
-- Do not begin authentication, linking/merging, permissions, or any Phase 4 work without separate approval.
+- ADR-0005 remains proposed. The network-global identity namespace, provenance policy, local cache staleness, and session lifecycle contract require separate architectural review; Phase 3 implementation approval did not approve those decisions.
+- Phase 4A may investigate and document authentication architecture and perform isolated feasibility prototypes only. Do not implement production authentication, identity linking/merging, permissions, or Phase 4B and later work without separate approval.

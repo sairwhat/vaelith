@@ -17,7 +17,7 @@ Permission conflict precedence, default scope rules, exact data schemas, reward 
 
 Phase 2 storage decisions were approved by the human on 2026-11-30: HikariCP/Flyway Open Source with SQLite and PostgreSQL JDBC; asynchronous bounded transactions; exact tenant/network/level scope keys and prepared predicates. See `docs/ADR/0003-storage-runtime.md`, `docs/ADR/0004-exact-storage-scope-keys.md`, and the approval record in `docs/PHASE_2.md`.
 
-Phase 3 Player Identity is in its approval review. ADR-0005 records the proposed internal UUID, provider/provenance mapping, network-global isolation, username history, cache/session and lifecycle-event decisions. It remains **proposed** until the human approves Phase 3; it does not authorize authentication, account linking/merging, permissions or later phases.
+Phase 3 Player Identity was approved by the human on 2026-11-30; see `docs/PHASE_3.md`. ADR-0005 records proposed internal UUID, provider/provenance mapping, network-global isolation, username history, cache/session and lifecycle-event decisions. It remains **proposed** pending separate architectural review; Phase 3 approval does not accept its decisions. Phase 4A — Authentication Architecture and Feasibility — is separately authorized, but production authentication, Phase 4B, account linking/merging, permissions and later phases remain unauthorized.
 
 ## Open / validation required
 - Verify current Paper, Folia, Velocity APIs, Java runtime matrix, and dependency availability; pin exact versions in Phase 0. Newer Minecraft versions are test targets, not unconditional support.

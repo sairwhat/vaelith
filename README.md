@@ -1,6 +1,6 @@
 # Vaelith
 
-Vaelith is a plugin-first Minecraft management ecosystem for standalone servers and networks. Phase 0 established the build foundation and minimal Leaf/Folia-tested plugin. Phase 1 core infrastructure is approved; Phase 2 storage and scope management is in progress. Gameplay modules and connected services remain out of scope until their phases are authorized.
+Vaelith is a plugin-first Minecraft management ecosystem for standalone servers and networks. Phases 0–3 are approved. Phase 4A — Authentication Architecture and Feasibility — is separately authorized; production authentication and Phase 4B or later remain unauthorized pending review.
 
 ## Start here
 
