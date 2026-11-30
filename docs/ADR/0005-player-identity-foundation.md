@@ -1,6 +1,6 @@
 # ADR-0005: Player identity and session foundation
 
-- Status: Proposed for Phase 3 implementation; awaiting Phase 3 approval
+- Status: Proposed; Phase 3 implementation approved on 2026-11-30, architectural approval pending
 - Date: 2026-11-30
 
 ## Context

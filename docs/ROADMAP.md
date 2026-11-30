@@ -8,7 +8,8 @@ Phase 0 was approved on 2026-11-29. Phase 1 was approved on 2026-11-30 with thre
 | 01 | Module lifecycle, VaelithScheduler | Module/service lifecycle, bounded native scheduling, cancellation, validated config, automated tests and Leaf/Folia checks — **approved 2026-11-30; independent-region concurrency, real-server in-flight shutdown, and Paper runtime checks deferred (see compatibility matrix)** |
 | 02 | Storage and scope management | SQLite default, PostgreSQL alternative, versioned migrations, bounded async transactions, validated Global/Group/Local scopes — **approved 2026-11-30** |
 | 03 | Player identity | Immutable Vaelith player IDs, verified-provenance identity mappings, isolated persistent profiles, asynchronous session lifecycle — **approved 2026-11-30; ADR-0005 remains proposed** |
-| 04 | Auth and Velocity prototype | Premium verification, no fallback, pre-auth isolation; hybrid feasibility documented |
+| 04A | Authentication architecture and feasibility | Threat model, state/trust contracts, platform/forwarding matrix, proposed ADRs, isolated Velocity/API prototypes — **awaiting human approval; not approved** |
+| 04B | Authentication implementation | Production premium/hybrid authentication, credential persistence and migration, identity provenance changes — **planned; not authorized** |
 | 05 | Ranks & Permissions | Deterministic resolver, expiry, inheritance and Bukkit integration tests |
 | 06 | Economy | Exact balances, atomic transfers, ledger, concurrent/idempotent tests |
 | 07 | Command engine | Policy validation, permissions, cooldowns, collision handling |

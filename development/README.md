@@ -1,6 +1,6 @@
 # Local Minecraft development servers
 
-`leaf/` is the primary Vaelith development runtime. `folia/` is the parallel region-threading test runtime. `paper/` is reserved for future upstream compatibility checks; `velocity/` is reserved for a later phase. Their binaries and runtime state are intentionally not tracked.
+`leaf/` is the primary Vaelith development runtime. `folia/` is the parallel region-threading test runtime. `paper/` is reserved for future upstream compatibility checks. `velocity/` contains the isolated Phase 4A proxy feasibility runtime. Binaries and runtime state are intentionally not tracked.
 
 ## Provision
 
@@ -13,6 +13,14 @@ From the repository root, run:
 The script downloads the latest stable Leaf and Folia builds for Minecraft 1.21.11 from their official download services, verifies SHA-256 and file size, and records the results locally in each server directory. Leaf and Folia bind to `127.0.0.1` on ports 25565 and 25566 respectively. RCON is enabled on localhost-only ports 25575 and 25576 with randomly generated local-only passwords.
 
 The provisioner creates `eula.txt` with `eula=false`. **Read and accept the Minecraft EULA yourself** by changing it to `eula=true` in each environment you choose to run. The start script refuses to launch if it is not accepted. No server is started by provisioning.
+
+Velocity is provisioned separately:
+
+```powershell
+.\scripts\dev\Provision-Velocity.ps1
+```
+
+The pinned feasibility runtime is the official stable Velocity 4.3.1 build 45. The script checks the official Fill API support status, Java minimum, download origin, SHA-256, and file size. Velocity requires Java 25; official Velocity documentation currently lists Minecraft 1.7.2 through 26.3 as compatible, which includes the project's 1.21.11 target. The isolated config listens only on `127.0.0.1:25567`, enables modern forwarding with online-mode authentication, and targets a test backend at `127.0.0.1:25568`. A 256-bit forwarding secret is generated locally, and bStats telemetry is disabled for this isolated runtime. Provisioning does not change Leaf/Folia settings, create a Minecraft EULA file, or start either runtime. For a manual smoke, run `java -jar .\velocity-4.3.1-45.jar` from `development/velocity/` and type `end` to stop; the secret and config must remain private.
 
 ## Build, deploy, run and test
 
