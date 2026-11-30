@@ -71,6 +71,22 @@ class AuthServiceContractTest {
     }
 
     @Test
+    void verifiedAuthenticationEvidenceHasNoPublicConstructionPath() {
+        assertEquals(0, VerifiedLoginEvidence.class.getConstructors().length);
+        assertEquals(0, IdentityEvidence.class.getConstructors().length);
+        assertThrows(NoSuchMethodException.class, () -> VerifiedLoginEvidence.class.getMethod(
+                "nativeServerMojangSession",
+                UUID.class,
+                UUID.class
+        ));
+        assertThrows(NoSuchMethodException.class, () -> VerifiedLoginEvidence.class.getMethod(
+                "trustedVelocityMojangSession",
+                UUID.class,
+                UUID.class
+        ));
+    }
+
+    @Test
     void mismatchedSubjectOrConnectionIsRejectedBeforeIdentityResolution() throws Exception {
         FakeIdentityService identities = new FakeIdentityService();
         AuthService service = service(identities, new FakeScheduler(), Clock.fixed(NOW, java.time.ZoneOffset.UTC), 2);

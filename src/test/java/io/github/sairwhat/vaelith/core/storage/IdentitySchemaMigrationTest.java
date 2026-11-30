@@ -2,6 +2,7 @@ package io.github.sairwhat.vaelith.core.storage;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationVersion;
+import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.testcontainers.junit.jupiter.Container;
@@ -14,10 +15,14 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Testcontainers
@@ -45,9 +50,19 @@ class IdentitySchemaMigrationTest {
         verifyPostgresql();
     }
 
+    @Test
+    void failedV2MigrationRollsBackAndCanBeRetriedOnSqliteAndPostgresql() throws Exception {
+        verifySqliteFailure(temporaryDirectory.resolve("identity-v2-failure.db"));
+        verifyPostgresqlFailure();
+    }
+
     private static void verifySqlite(Path file) throws Exception {
         String jdbcUrl = "jdbc:sqlite:" + file.toAbsolutePath();
         verifyUpgrade(jdbcUrl, null, null);
+    }
+
+    private static void verifySqliteFailure(Path file) throws Exception {
+        verifyFailedUpgrade("jdbc:sqlite:" + file.toAbsolutePath(), null, null);
     }
 
     private static void verifyPostgresql() throws Exception {
@@ -59,7 +74,7 @@ class IdentitySchemaMigrationTest {
         ); Statement statement = connection.createStatement()) {
             statement.execute("CREATE SCHEMA " + schema);
         }
-        String jdbcUrl = POSTGRES.getJdbcUrl() + "?currentSchema=" + schema;
+        String jdbcUrl = withCurrentSchema(schema);
         try {
             verifyUpgrade(jdbcUrl, POSTGRES.getUsername(), POSTGRES_PASSWORD);
         } finally {
@@ -73,13 +88,31 @@ class IdentitySchemaMigrationTest {
         }
     }
 
+    private static void verifyPostgresqlFailure() throws Exception {
+        String schema = "phase4b1_failure_" + UUID.randomUUID().toString().replace("-", "");
+        try (Connection connection = DriverManager.getConnection(
+                POSTGRES.getJdbcUrl(),
+                POSTGRES.getUsername(),
+                POSTGRES_PASSWORD
+        ); Statement statement = connection.createStatement()) {
+            statement.execute("CREATE SCHEMA " + schema);
+        }
+        String jdbcUrl = withCurrentSchema(schema);
+        try {
+            verifyFailedUpgrade(jdbcUrl, POSTGRES.getUsername(), POSTGRES_PASSWORD);
+        } finally {
+            try (Connection connection = DriverManager.getConnection(
+                    POSTGRES.getJdbcUrl(),
+                    POSTGRES.getUsername(),
+                    POSTGRES_PASSWORD
+            ); Statement statement = connection.createStatement()) {
+                statement.execute("DROP SCHEMA " + schema + " CASCADE");
+            }
+        }
+    }
+
     private static void verifyUpgrade(String jdbcUrl, String username, String password) throws Exception {
-        Flyway.configure()
-                .dataSource(jdbcUrl, username, password)
-                .locations("classpath:db/migration")
-                .target(MigrationVersion.fromVersion("1"))
-                .load()
-                .migrate();
+        migrateToV1(jdbcUrl, username, password);
         UUID premiumExternalId = UUID.fromString("20000000-0000-0000-0000-000000000001");
         UUID offlineExternalId = UUID.fromString("20000000-0000-0000-0000-000000000002");
         UUID proxyExternalId = UUID.fromString("20000000-0000-0000-0000-000000000003");
@@ -115,13 +148,14 @@ class IdentitySchemaMigrationTest {
                     1
             );
             insertLegacyHistoryAndPreference(connection, premiumProfileId);
+            assertEquals(
+                    3,
+                    count(connection, "vaelith_player_profiles"),
+                    "V1 seed profile count: " + profileNames(connection)
+            );
         }
 
-        Flyway.configure()
-                .dataSource(jdbcUrl, username, password)
-                .locations("classpath:db/migration")
-                .load()
-                .migrate();
+        migrate(jdbcUrl, username, password);
 
         try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password)) {
             assertEquals(3, count(connection, "vaelith_player_profiles"));
@@ -155,6 +189,128 @@ class IdentitySchemaMigrationTest {
                     proxyProfileId
             );
             assertNotEquals(premiumProfileId, proxyProfileId);
+        }
+
+        // Re-running the normal startup migration path must be a no-op after V2 succeeds.
+        migrate(jdbcUrl, username, password);
+        try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password)) {
+            assertEquals(3, count(connection, "vaelith_player_profiles"));
+            assertEquals(3, count(connection, "vaelith_player_identities"));
+            assertEquals(2, count(connection, "vaelith_player_identity_evidence"));
+            assertEquals(1, count(connection, "vaelith_player_username_history"));
+            assertEquals(1, count(connection, "vaelith_player_preferences"));
+            assertMigratedIdentity(
+                    connection,
+                    "MOJANG",
+                    premiumExternalId,
+                    premiumProfileId,
+                    "MOJANG_SESSION",
+                    "NATIVE_SERVER",
+                    1
+            );
+        }
+    }
+
+    private static void verifyFailedUpgrade(String jdbcUrl, String username, String password) throws Exception {
+        migrateToV1(jdbcUrl, username, password);
+        UUID premiumExternalId = UUID.fromString("21000000-0000-0000-0000-000000000001");
+        UUID premiumProfileId = UUID.fromString("31000000-0000-0000-0000-000000000001");
+        try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password)) {
+            insertLegacyIdentity(
+                    connection,
+                    premiumProfileId,
+                    premiumExternalId,
+                    "FailureCase",
+                    "MOJANG",
+                    "PAPER_ONLINE_MODE_AUTHENTICATED",
+                    1
+            );
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("CREATE TABLE migration_index_collision (marker INTEGER)");
+                statement.execute(
+                        "CREATE INDEX idx_vaelith_player_identity_evidence_by_player "
+                                + "ON migration_index_collision (marker)"
+                );
+            }
+        }
+
+        assertThrows(FlywayException.class, () -> migrate(jdbcUrl, username, password));
+        try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password)) {
+            assertFalse(tableExists(connection, "vaelith_player_identity_evidence"),
+                    "failed V2 must roll back the evidence table and copied rows");
+            assertEquals(1, count(connection, "vaelith_player_profiles"));
+            assertEquals(1, count(connection, "vaelith_player_identities"));
+            assertEquals(0, count(connection, "vaelith_player_username_history"));
+            assertEquals(0, count(connection, "vaelith_player_preferences"));
+            assertProfileUnchanged(connection, premiumProfileId, "FailureCase");
+        }
+
+        try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
+             Statement statement = connection.createStatement()) {
+            statement.execute("DROP INDEX idx_vaelith_player_identity_evidence_by_player");
+            statement.execute("DROP TABLE migration_index_collision");
+        }
+        migrate(jdbcUrl, username, password);
+        migrate(jdbcUrl, username, password);
+        try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password)) {
+            assertEquals(1, count(connection, "vaelith_player_identity_evidence"));
+            assertMigratedIdentity(
+                    connection,
+                    "MOJANG",
+                    premiumExternalId,
+                    premiumProfileId,
+                    "MOJANG_SESSION",
+                    "NATIVE_SERVER",
+                    1
+            );
+        }
+    }
+
+    private static void migrateToV1(String jdbcUrl, String username, String password) {
+        Flyway.configure()
+                .dataSource(jdbcUrl, username, password)
+                .locations("classpath:db/migration")
+                .target(MigrationVersion.fromVersion("1"))
+                .load()
+                .migrate();
+    }
+
+    private static void migrate(String jdbcUrl, String username, String password) {
+        Flyway.configure()
+                .dataSource(jdbcUrl, username, password)
+                .locations("classpath:db/migration")
+                .load()
+                .migrate();
+    }
+
+    private static String withCurrentSchema(String schema) {
+        String jdbcUrl = POSTGRES.getJdbcUrl();
+        return jdbcUrl + (jdbcUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema;
+    }
+
+    private static boolean tableExists(Connection connection, String tableName) throws Exception {
+        boolean sqlite = connection.getMetaData().getURL().startsWith("jdbc:sqlite:");
+        String query = sqlite
+                ? "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?"
+                : "SELECT COUNT(*) FROM information_schema.tables "
+                + "WHERE table_schema = current_schema() AND table_name = ?";
+        try (PreparedStatement statement = connection.prepareStatement(query)) {
+            statement.setString(1, tableName);
+            try (ResultSet results = statement.executeQuery()) {
+                results.next();
+                return results.getInt(1) == 1;
+            }
+        }
+    }
+
+    private static List<String> profileNames(Connection connection) throws Exception {
+        try (Statement statement = connection.createStatement();
+             ResultSet results = statement.executeQuery("SELECT current_username FROM vaelith_player_profiles")) {
+            List<String> names = new ArrayList<>();
+            while (results.next()) {
+                names.add(results.getString(1));
+            }
+            return names;
         }
     }
 

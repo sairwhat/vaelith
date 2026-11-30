@@ -33,7 +33,7 @@ Velocity modern forwarding uses a MAC-protected payload and is recommended over 
 
 ## Phase 4B.2 gate and implementation status
 
-The human approved the challenge-bound assertion direction with the conditions above. Phase 4B.1 defines only the restricted `TRUSTED_VELOCITY` evidence contract; it includes no Velocity companion or assertion encoder/verifier and cannot authenticate a proxy session. The public-message source, delivery order, subject/session binding, key rotation/revocation, and failure cases must pass the isolated feasibility gate before any production implementation.
+The human approved the challenge-bound assertion direction with the conditions above and separately authorized the Phase 4B.2 isolated feasibility prototype on 2026-11-30. Phase 4B.1 defines only the restricted `TRUSTED_VELOCITY` evidence contract; it includes no Velocity companion or assertion encoder/verifier and cannot authenticate a proxy session. The public-message source, delivery order, subject/session binding, key rotation/revocation, and failure cases must pass the isolated feasibility gate and receive separate approval before any production implementation.
 
 ## Validation / tests
 

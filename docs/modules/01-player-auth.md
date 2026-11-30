@@ -10,7 +10,7 @@ Offline observations remain `OFFLINE` / `NONE` / `UNVERIFIED_OFFLINE`. Legacy `T
 
 Phase 4B.1 defines restricted `VerifiedLoginEvidence`, typed `AuthService`, a fail-closed state machine, and ephemeral expiring generation-fenced session tokens. Authentication resolves identity without emitting `SESSION_STARTED`. Authentication does not grant authorization. The service is not registered, no login listener/gameplay quarantine is installed, and the implementation is not active in normal gameplay.
 
-The secure default is premium-only: native successful online-mode authentication or a separately verified per-session Velocity assertion. Modern forwarding proves integrity of forwarded data, not that Mojang authentication succeeded; an offline-mode proxy can produce a valid modern-forwarding payload. Velocity production support is gated on the Phase 4B.2 public-message assertion prototype.
+The secure default is premium-only: native successful online-mode authentication or a separately verified per-session Velocity assertion. Modern forwarding proves integrity of forwarded data, not that Mojang authentication succeeded; an offline-mode proxy can produce a valid modern-forwarding payload. Phase 4B.2 is authorized to prototype the public-message assertion transport in isolation; production Velocity support remains gated on a successful feasibility review and separate approval.
 
 ## Deferred hybrid requirement
 

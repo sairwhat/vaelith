@@ -58,4 +58,4 @@ Phase 3 implementation approval did not itself accept this architecture. The hum
 - Both native and verified-proxy evidence resolve the same canonical `MOJANG` UUID and exact scope. The latest accepted observation may update the mapping's method/source metadata, but source is not part of the canonical identity key.
 - Any future identity/provenance API change should be additive or explicitly versioned. Offline continuity remains unverified and cannot be silently linked to a premium identity.
 
-The Phase 4B.1 code is **awaiting approval**. It does not register or activate `AuthService` in normal gameplay.
+The Phase 4B.1 code was approved by the human on 2026-11-30 after the follow-up migration, identity-scope, restricted-evidence, and SQLite loader checks recorded in `docs/PHASE_4B1.md`. It does not register or activate `AuthService` in normal gameplay. Phase 4B.2 is separately authorized for an isolated feasibility prototype only.

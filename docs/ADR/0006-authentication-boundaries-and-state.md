@@ -2,7 +2,7 @@
 
 - Status: Accepted by human approval on 2026-11-30
 - Date: 2026-11-30
-- Approval reference: Human Phase 4A approval on 2026-11-30. Phase 4B.1 is separately authorized; later subphases are not.
+- Approval reference: Human Phase 4A approval on 2026-11-30. Phase 4B.1 was separately approved on 2026-11-30; Phase 4B.2 was separately authorized for an isolated feasibility prototype. Later subphases are not authorized.
 
 ## Context and evidence
 
@@ -46,4 +46,4 @@ A separate globally-offline Velocity attempt with the same protocol fixture did 
 - The internal `AuthServiceImpl` is not registered in `PlayerIdentityModule` or wired to gameplay. Existing join/session behavior is unchanged.
 - Authentication resolves or creates the canonical profile through `PlayerIdentityService.resolveIdentity`, which performs no identity-session activation or lifecycle event.
 - Session tokens are valid only in the current process and generation. End, explicit revocation, expiry, reconnect supersession, scheduler/storage failure, or service shutdown invalidates them; sessions are never persisted.
-- Phase 4B.2 proxy assertion feasibility remains gated on explicit human approval. Modern forwarding alone is never accepted as premium authentication.
+- Phase 4B.2 proxy assertion feasibility is authorized as a prototype only. Modern forwarding alone is never accepted as premium authentication, and production use remains gated on a successful feasibility review and separate approval.

@@ -3,7 +3,7 @@
 **Status:** Approved by the human on 2026-11-30, with the amendments in ADR-0005 through ADR-0008.
 **Branch:** `feature/phase-4a-auth-architecture`
 **Authorization:** Phase 4A findings and architecture are approved. Phase 4B.1 Authentication Contracts was separately authorized and is implemented; its report is `docs/PHASE_4B1.md`.
-**Current gate:** Phase 4B.1 is awaiting approval. Phase 4B.2 and all later implementation remain unauthorized until explicit human approval.
+**Current gate:** Phase 4B.1 was approved on 2026-11-30. Phase 4B.2 is separately authorized for an isolated feasibility prototype only; production authentication integration and all later phases remain gated.
 
 ## Scope and outcome
 
@@ -167,8 +167,8 @@ Phase 4B.1 implements the separated API and additive V2 table. Authentication co
 
 The human approved the premium-only Phase 4B direction and the four amended ADRs on 2026-11-30. This approval does not authorize every subphase:
 
-1. **4B.1 — Authentication Contracts:** authorized and implemented; see `docs/PHASE_4B1.md`. Status is awaiting review/approval. The AuthService is not active in gameplay.
-2. **4B.2 — Proxy assertion feasibility gate:** **not authorized**. If explicitly approved, first prototype the public plugin-message design on isolated loopback systems. It must bind a challenge to the correct current backend connection, validate source/subject/audience/scope/generation, enforce strict size and format bounds, consume a single-use challenge, validate a versioned HMAC-SHA-256 in constant time, and test tamper, replay, expiry, key rotation/revocation and client-originated messages. Forwarding and assertion credentials must be distinct; assertion keys must be backend-specific or equivalently isolated. If reliable current-connection binding cannot be proved, stop and propose an authenticated private control channel.
+1. **4B.1 — Authentication Contracts:** approved 2026-11-30; see `docs/PHASE_4B1.md`. The `AuthService` remains inactive in gameplay.
+2. **4B.2 — Proxy assertion feasibility gate:** **authorized 2026-11-30 as an isolated prototype only; in progress**. The prototype must bind a challenge to the correct current backend connection, validate source/subject/audience/scope/generation, enforce strict size and format bounds, consume a single-use challenge, validate a versioned HMAC-SHA-256 in constant time, and test tamper, replay, expiry, key rotation/revocation and client-originated messages. Forwarding and assertion credentials must be distinct; assertion keys must be backend-specific or equivalently isolated. If reliable current-connection binding cannot be proved, stop and propose an authenticated private control channel.
 3. **4B.3 — Standalone native premium integration:** planned, not authorized. Require validated native online-mode success; test failure and no fallback on actual Paper, Leaf and Folia.
 4. **4B.4 — Velocity production integration:** planned, not authorized; depends on the successful 4B.2 gate. Use Velocity's per-session `Player.isOnlineMode()==true`, modern forwarding, the verified assertion, private/firewalled backends, and a separately built Java 25 companion alongside the Java 21-compatible server artifact.
 5. **4B.5 — End-to-end hardening:** planned, not authorized. Verify no gameplay before authentication, authorization separation, outages, disconnect/reconnect races, independent Folia regions, shutdown, direct-backend bypass, and runtime/license compatibility.

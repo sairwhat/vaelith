@@ -1,8 +1,8 @@
 # Phase 4B.1 — Authentication Contracts
 
 **Phase 4A:** Approved by the human on 2026-11-30; see ADR-0005 through ADR-0008.
-**Phase 4B.1:** Authorized implementation; deliverable is **awaiting approval**.
-**Phase 4B.2:** Not authorized. Stop here until the human explicitly approves it.
+**Phase 4B.1:** **Approved by the human on 2026-11-30** after the additional migration, identity, restricted-evidence, and SQLite loader checks recorded below.
+**Phase 4B.2:** Separately authorized on 2026-11-30 as an isolated feasibility prototype; it does not authorize production authentication integration.
 **Runtime status:** Contracts and migration are implemented, but authentication is not registered or active in gameplay.
 
 ## Approved architecture
@@ -69,18 +69,32 @@ When native and trusted-proxy evidence for a canonical Mojang identity is observ
 
 ## Automated verification and acceptance
 
-Phase 4B.1 acceptance requires:
+Phase 4B.1 acceptance required:
 
 1. Unit tests for evidence binding, state transitions, bounds, generation fencing, stale callbacks, expiration, end/revocation, scheduler/storage failure, and shutdown cleanup.
-2. SQLite and PostgreSQL migration tests that start from V1, seed `MOJANG`, `OFFLINE`, and `TRUSTED_PROXY` data, apply V2, and verify preserved IDs/data with no legacy proxy promotion.
+2. SQLite and PostgreSQL migration tests that start from V1, seed `MOJANG`, `OFFLINE`, and `TRUSTED_PROXY` data, apply V2, verify preserved IDs/data with no legacy proxy promotion, repeat migration, and verify rollback/retry after a forced V2 failure.
 3. Identity integration tests proving native and proxy assurance sources resolve the same canonical `MOJANG` player within an exact scope, while offline identity remains separate.
 4. Java 21 bytecode compilation and full automated suite.
 5. No gameplay activation: `AuthService` remains unregistered; no auth behavior is claimed on real Paper, Leaf, Folia, or Velocity runtimes.
 
 Actual commands and outcomes are recorded in `docs/TESTING.md` and `docs/COMPATIBILITY.md`.
 
+## Human approval and follow-up verification — 2026-11-30
+
+The human approved Phase 4B.1 after confirming:
+
+- File-backed SQLite 3.54.1.0 and disposable PostgreSQL 18.7 V1-to-V2 migrations preserve Vaelith player IDs, profiles, identity mappings, timestamps, username history, and preferences.
+- Native `NATIVE_SERVER` and trusted `TRUSTED_VELOCITY` evidence for the same Mojang UUID resolve to one canonical `MOJANG` mapping and Vaelith Player ID within the same exact tenant/network scope on both supported databases.
+- Existing `TRUSTED_PROXY` records remain byte-for-byte in the legacy table, are exposed as unverified legacy mappings, and are neither copied nor promoted.
+- On both databases, a forced late V2 DDL failure rolls back the new evidence table and copied data; removing the injected conflict permits a successful retry, and subsequent migration runs are no-ops.
+- `VerifiedLoginEvidence` and `IdentityEvidence` have no public constructors or public creation factories. This prevents construction through ordinary public service consumers; it is not a sandbox against hostile code in the same JVM.
+
+The review also found and corrected an existing PostgreSQL test-isolation defect: the migration test appended `?currentSchema=...` even when the Testcontainers JDBC URL already contained query parameters. The helper now appends `&` when needed, and per-test schemas are verified independently.
+
+The original clean test run had one `NativeLibraryNotFoundException` in `SqliteDataSourceHandleTest`. Its original stack trace/cause was not established. Subsequent isolated and full runs passed; this follow-up added 20 sequential isolated-driver open/use/close cycles and 12 concurrent cycles in the same test JVM, all successful. No repeatable SQLite dependency-isolation or resource-lifecycle defect was found; the original root cause remains unknown.
+
 ## Deferred work and stop boundary
 
-- **Phase 4B.2 — proxy assertion feasibility gate:** not authorized. Must test public plugin-message source and ordering, current-backend-connection binding, tamper/replay/expiry, wrong subject/audience/scope, backend-specific keys, rotation/revocation, client-originated control messages, and failure cases on isolated runtimes. If binding is unreliable, stop and propose an authenticated private control channel.
+- **Phase 4B.2 — proxy assertion feasibility gate:** authorized separately and in progress. It must test public plugin-message source and ordering, current-backend-connection binding, tamper/replay/expiry, wrong subject/audience/scope, backend-specific keys, rotation/revocation, client-originated control messages, and failure cases on isolated runtimes. If binding is unreliable, stop and propose an authenticated private control channel.
 - Later standalone native premium runtime integration, production Velocity companion, gameplay quarantine, and end-to-end hardening require separate phase authorization.
 - Local passwords, credential storage, Argon2id, account recovery, hybrid login, web authentication, account linking/merging, and permissions are excluded from Phase 4B.1/4B.2. Hybrid remains a long-term product requirement; future research prioritizes Velocity and protected credential channels including HTTPS via Vaelith Web. HTTPS alone does not secure the Minecraft transport or prevent session interception.

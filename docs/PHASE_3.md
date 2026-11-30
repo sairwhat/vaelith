@@ -7,7 +7,7 @@
 
 ## Approval record
 
-The human explicitly approved the Phase 3 implementation and verification results on 2026-11-30. The Phase 3 approval did not accept ADR-0005 or waive the compatibility and licensing requirements below. ADR-0005 was later accepted with amendment in Phase 4A. Phase 4B.1 is separately authorized; Phase 4B.2 and later subphases remain unauthorized.
+The human explicitly approved the Phase 3 implementation and verification results on 2026-11-30. The Phase 3 approval did not accept ADR-0005 or waive the compatibility and licensing requirements below. ADR-0005 was later accepted with amendment in Phase 4A. Phase 4B.1 was approved after review, and Phase 4B.2 was separately authorized for an isolated feasibility prototype; later subphases remain unauthorized.
 
 ## Delivered
 
@@ -21,7 +21,7 @@ The human explicitly approved the Phase 3 implementation and verification result
 - Additive configuration defaults for standalone tenant/network IDs and cache/session bounds. Defaults are merged in memory without rewriting existing user configuration.
 - Flyway now uses Vaelith's plugin classloader and treats a missing configured migration location as an initialization error. The first Leaf smoke found that the default thread context classloader did not discover the shaded migration; both runtime checks passed after this correction.
 
-Authentication implementation, account linking/merging, permissions, economy, backend, web, and Phase 4B work were outside Phase 3. Phase 4A was later approved; Phase 4B.1 contracts were separately authorized and are awaiting approval. Phase 4B.2 and later work remain unauthorized; see `docs/ROADMAP.md`.
+Authentication implementation, account linking/merging, permissions, economy, backend, web, and Phase 4B work were outside Phase 3. Phase 4A and 4B.1 were later approved; Phase 4B.2 was separately authorized as a prototype only. Later work remains unauthorized; see `docs/ROADMAP.md`.
 
 ## Verification
 
@@ -45,4 +45,4 @@ Authentication implementation, account linking/merging, permissions, economy, ba
 ## Decisions and next dependencies
 
 - ADR-0005 is accepted with amendment; see its Phase 4A approval record. V2 in Phase 4B.1 separates canonical provider, authentication method, and assurance source while preserving existing records.
-- Phase 4A is approved. Phase 4B.1 authentication contracts are implemented but awaiting approval and remain unwired. Do not begin Phase 4B.2, production authentication integration, identity linking/merging, permissions, or later work without separate approval.
+- Phase 4A and Phase 4B.1 are approved. The Phase 4B.1 authentication contracts remain unwired. Phase 4B.2 is separately authorized for isolated feasibility work only; production authentication integration, identity linking/merging, permissions, and later work remain gated.
