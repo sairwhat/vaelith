@@ -2,6 +2,11 @@ core:
   scheduler:
     max-pending-tasks: 4096
     max-pending-async-tasks: 1024
+identity:
+  tenant-id: standalone
+  network-id: standalone
+  max-online-sessions: 512
+  max-cached-profiles: 512
 storage:
   provider: sqlite
   worker-threads: 4

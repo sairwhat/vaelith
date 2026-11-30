@@ -1,6 +1,8 @@
 package io.github.sairwhat.vaelith;
 
 import io.github.sairwhat.vaelith.core.config.CoreConfiguration;
+import io.github.sairwhat.vaelith.core.identity.PlayerIdentityConfiguration;
+import io.github.sairwhat.vaelith.core.identity.PlayerIdentityModule;
 import io.github.sairwhat.vaelith.core.logging.VaelithLogger;
 import io.github.sairwhat.vaelith.core.module.CoreInfrastructureModule;
 import io.github.sairwhat.vaelith.core.module.ModuleLifecycleException;
@@ -32,8 +34,10 @@ public final class VaelithPlugin extends JavaPlugin implements CommandExecutor {
         logger = new VaelithLogger(getLogger(), "Core");
         try {
             saveDefaultConfig();
+            getConfig().options().copyDefaults(true);
             CoreConfiguration configuration = CoreConfiguration.from(getConfig());
             StorageConfiguration storageConfiguration = StorageConfiguration.from(getConfig());
+            PlayerIdentityConfiguration identityConfiguration = PlayerIdentityConfiguration.from(getConfig());
             ServiceRegistry services = new ServiceRegistry();
             scheduler = new PaperVaelithScheduler(this, getServer(), configuration, logger.child("Scheduler"));
             moduleManager = new ModuleManager(services, logger.child("Modules"));
@@ -44,6 +48,7 @@ public final class VaelithPlugin extends JavaPlugin implements CommandExecutor {
                     getDataFolder().toPath(),
                     scheduler
             ));
+            moduleManager.register(new PlayerIdentityModule(this, identityConfiguration, scheduler));
             moduleManager.start();
 
             PluginCommand command = Objects.requireNonNull(getCommand("vaelith"), "vaelith command is missing");

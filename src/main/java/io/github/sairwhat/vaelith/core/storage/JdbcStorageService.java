@@ -186,10 +186,10 @@ final class JdbcStorageService implements StorageService {
                 return;
             }
 
-            Flyway.configure()
+            Flyway.configure(JdbcStorageService.class.getClassLoader())
                     .dataSource(candidate.pool())
                     .locations(migrationLocations.toArray(String[]::new))
-                    .failOnMissingLocations(false)
+                    .failOnMissingLocations(true)
                     .validateOnMigrate(true)
                     .baselineOnMigrate(false)
                     .outOfOrder(false)

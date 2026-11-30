@@ -13,7 +13,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
 final class StorageTestSupport {
-    static final List<String> TEST_MIGRATIONS = List.of("classpath:db/test-migration");
+    static final List<String> TEST_MIGRATIONS = List.of(
+            "classpath:db/migration",
+            "classpath:db/test-migration"
+    );
     static final StorageScope GLOBAL = StorageScope.global("tenant-a", "network-a");
     static final StorageScope GROUP = StorageScope.group("tenant-a", "network-a", "group-a");
     static final StorageScope LOCAL = StorageScope.local("tenant-a", "network-a", "server-a");
