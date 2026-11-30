@@ -17,8 +17,10 @@ Phase 3 needs persistent player profiles and a Folia-safe online-session lifecyc
 - Create a profile and its first identity mapping in one storage transaction with a scoped unique constraint. Resolve concurrent create races to the winning mapping; do not leave orphan profiles.
 - Store timestamps as UTC epoch microseconds. Advance last-seen and username state only for a strictly newer observation so an older asynchronous join in one process cannot overwrite a newer reconnect. Multi-server ordering still depends on host clocks; this phase does not introduce a distributed clock or sequencing service.
 - Use bounded profile caching and a thread-safe, capacity-limited in-memory session registry. Session tokens reject stale asynchronous results after disconnect, reconnect, or shutdown. JDBC remains on the existing bounded storage executor; Bukkit callbacks return through `VaelithScheduler`. Cache contents are process-local and may be stale for up to the configured two-minute cache TTL when another server changes a shared profile.
+- Fence asynchronous profile-read cache writes with a cache generation. A successful local identity resolution invalidates older in-flight reads before caching its committed profile, so a delayed pre-update read cannot repopulate stale local data.
 - Store preferences as bounded-key, bounded-value strings scoped to the same player namespace. This is an extensible preference store, not a credential or authorization store.
 - Emit immutable identity/session lifecycle events on the owning player context. Events do not contain a Bukkit `Player` object and make no authentication claim. The session-start notification is emitted after profile persistence and owner-thread revalidation; a disconnect before that handoff suppresses the start notification.
+- On plugin shutdown, clear active session indexes and invalidate pending session completions without trying to emit per-player `SESSION_ENDED` events from a thread that is not guaranteed to own those players. Consumers must also clean up on plugin disable; `SESSION_ENDED` is guaranteed for normal quit of an active session, not server shutdown.
 
 ## Alternatives and non-goals
 
@@ -32,6 +34,7 @@ Phase 3 needs persistent player profiles and a Folia-safe online-session lifecyc
 - One network may share profiles across servers by using the same tenant/network namespace and authoritative PostgreSQL. Separate networks must use distinct namespace IDs; standalone SQLite databases remain physically isolated.
 - A server in offline mode can provide profile continuity but cannot prove account control. Changing from offline to premium identity creates a separate profile until a separately approved, proof-based linking workflow exists.
 - Profile reads and session readiness are asynchronous. Callers must not block tick or region threads. Disconnecting during loading invalidates the session even though an already submitted database transaction may finish persisting the observed profile.
+- Identity readiness (`SESSION_STARTED`) means only that the provider-scoped profile was resolved and the local session was activated. It is not a fresh authentication result, a permission grant, or proof that a later caller-created value is trustworthy.
 - The lifecycle event API is internal and not a versioned extension contract.
 - Database migrations are additive and versioned for SQLite and PostgreSQL. Existing records are not renamed, merged, or deleted.
 

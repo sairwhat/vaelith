@@ -98,11 +98,37 @@ class PlayerIdentityModelTest {
         );
         cache.put(older);
         assertEquals("First", cache.get(first.id()).orElseThrow().currentUsername());
-        now.set(10);
+        cache.invalidate(first.id());
         assertTrue(cache.get(first.id()).isEmpty());
-        assertEquals(1, cache.size());
+        now.set(10);
+        assertTrue(cache.get(third.id()).isEmpty());
+        assertEquals(0, cache.size());
         cache.clear();
         assertEquals(0, cache.size());
+    }
+
+    @Test
+    void profileCacheRejectsAsyncReadResultsThatStartedBeforeInvalidation() {
+        AtomicLong now = new AtomicLong();
+        PlayerProfileCache cache = new PlayerProfileCache(2, 10, now::get);
+        PlayerProfile stale = profile("10000000-0000-0000-0000-000000000010", "Before");
+        PlayerProfile current = new PlayerProfile(
+                stale.id(),
+                "After",
+                stale.firstSeenAt(),
+                stale.lastSeenAt().plusSeconds(1)
+        );
+        long readGeneration = cache.generation();
+
+        cache.invalidate(stale.id());
+        cache.putIfGenerationMatches(stale, readGeneration);
+
+        assertTrue(cache.get(stale.id()).isEmpty());
+
+        long currentGeneration = cache.generation();
+        cache.putIfGenerationMatches(current, currentGeneration);
+
+        assertEquals(current, cache.get(current.id()).orElseThrow());
     }
 
     @Test
@@ -162,6 +188,40 @@ class PlayerIdentityModelTest {
                 registry.begin(UUID.randomUUID(), evidence, "Two"));
         assertFalse(first.completion().isDone());
         registry.close();
+    }
+
+    @Test
+    void sessionRegistryCloseClearsActiveSessionIndexesAndInvalidatesTokens() {
+        PlayerSessionRegistry registry = new PlayerSessionRegistry(2);
+        UUID platformId = UUID.randomUUID();
+        IdentityEvidence evidence = IdentityEvidence.fromPaperSession(platformId, true);
+        PlayerSessionRegistry.Begin begin = registry.begin(platformId, evidence, "Closing");
+        VaelithPlayerId playerId = new VaelithPlayerId(
+                UUID.fromString("10000000-0000-0000-0000-000000000004")
+        );
+        Instant now = Instant.ofEpochSecond(1_800_000_000L);
+        PlayerProfile profile = new PlayerProfile(playerId, "Closing", now, now);
+        PlayerSession active = new PlayerSession(
+                begin.entry().sessionId(),
+                platformId,
+                playerId,
+                evidence.provider(),
+                evidence.provenance(),
+                "Closing",
+                now,
+                profile,
+                false,
+                java.util.Optional.empty()
+        );
+        assertEquals(PlayerSessionRegistry.Activation.ACTIVATED, registry.activate(begin.entry(), active));
+        begin.completion().complete(active);
+
+        registry.close();
+
+        assertFalse(registry.isCurrent(active));
+        assertTrue(registry.onlineSession(platformId).isEmpty());
+        assertTrue(registry.onlineSession(playerId).isEmpty());
+        assertEquals(active, begin.completion().join());
     }
 
     private static PlayerSession session(PlayerSessionRegistry.Entry entry, String playerId) {

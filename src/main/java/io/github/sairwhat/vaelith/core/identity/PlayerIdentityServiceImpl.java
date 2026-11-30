@@ -110,6 +110,7 @@ final class PlayerIdentityServiceImpl implements PlayerIdentityService {
                         );
                         return;
                     }
+                    profileCache.invalidate(resolved.profile().id());
                     activation = sessions.activate(entry, session);
                     if (activation == PlayerSessionRegistry.Activation.ACTIVATED) {
                         profileCache.put(resolved.profile());
@@ -173,6 +174,7 @@ final class PlayerIdentityServiceImpl implements PlayerIdentityService {
     @Override
     public CompletionStage<Optional<PlayerProfile>> findById(VaelithPlayerId playerId) {
         Objects.requireNonNull(playerId, "playerId");
+        long cacheGeneration;
         synchronized (lifecycleLock) {
             if (closed) {
                 return CompletableFuture.failedStage(new PlayerIdentityException("Player identity service is closed"));
@@ -181,10 +183,11 @@ final class PlayerIdentityServiceImpl implements PlayerIdentityService {
             if (cached.isPresent()) {
                 return CompletableFuture.completedStage(cached);
             }
+            cacheGeneration = profileCache.generation();
         }
         return submit(transaction -> repository.findById(transaction, playerId))
                 .thenApply(profile -> {
-                    profile.ifPresent(this::cacheIfOpen);
+                    profile.ifPresent(value -> cacheIfOpen(value, cacheGeneration));
                     return profile;
                 });
     }
@@ -193,10 +196,17 @@ final class PlayerIdentityServiceImpl implements PlayerIdentityService {
     public CompletionStage<Optional<PlayerProfile>> findByIdentity(IdentityProvider provider, UUID externalId) {
         Objects.requireNonNull(provider, "provider");
         Objects.requireNonNull(externalId, "externalId");
+        long cacheGeneration;
+        synchronized (lifecycleLock) {
+            if (closed) {
+                return CompletableFuture.failedStage(new PlayerIdentityException("Player identity service is closed"));
+            }
+            cacheGeneration = profileCache.generation();
+        }
         return submit(
                 transaction -> repository.findByIdentity(transaction, provider, externalId)
         ).thenApply(profile -> {
-            profile.ifPresent(this::cacheIfOpen);
+            profile.ifPresent(value -> cacheIfOpen(value, cacheGeneration));
             return profile;
         });
     }
@@ -287,10 +297,10 @@ final class PlayerIdentityServiceImpl implements PlayerIdentityService {
         );
     }
 
-    private void cacheIfOpen(PlayerProfile profile) {
+    private void cacheIfOpen(PlayerProfile profile, long expectedGeneration) {
         synchronized (lifecycleLock) {
             if (!closed) {
-                profileCache.put(profile);
+                profileCache.putIfGenerationMatches(profile, expectedGeneration);
             }
         }
     }

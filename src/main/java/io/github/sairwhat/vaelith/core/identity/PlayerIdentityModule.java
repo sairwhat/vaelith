@@ -68,6 +68,9 @@ public final class PlayerIdentityModule implements VaelithModule {
         if (identities != null) {
             identities.close();
             identities = null;
+            context.logger().info(
+                    "Player identity shutdown cleared active sessions and invalidated pending session loads."
+            );
         }
     }
 }

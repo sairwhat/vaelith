@@ -11,6 +11,7 @@ final class PlayerProfileCache {
     private final long ttlNanos;
     private final LongSupplier nanoTime;
     private final LinkedHashMap<VaelithPlayerId, Entry> entries = new LinkedHashMap<>(16, 0.75f, true);
+    private long generation;
 
     PlayerProfileCache(int maximumEntries, long ttlNanos, LongSupplier nanoTime) {
         if (maximumEntries < 1) {
@@ -39,16 +40,24 @@ final class PlayerProfileCache {
         }
     }
 
+    long generation() {
+        synchronized (lock) {
+            return generation;
+        }
+    }
+
     void put(PlayerProfile profile) {
         Objects.requireNonNull(profile, "profile");
         synchronized (lock) {
-            Entry previous = entries.get(profile.id());
-            if (previous != null && previous.profile().lastSeenAt().isAfter(profile.lastSeenAt())) {
-                return;
-            }
-            entries.put(profile.id(), new Entry(profile, nanoTime.getAsLong()));
-            while (entries.size() > maximumEntries) {
-                entries.remove(entries.keySet().iterator().next());
+            putLocked(profile);
+        }
+    }
+
+    void putIfGenerationMatches(PlayerProfile profile, long expectedGeneration) {
+        Objects.requireNonNull(profile, "profile");
+        synchronized (lock) {
+            if (generation == expectedGeneration) {
+                putLocked(profile);
             }
         }
     }
@@ -56,12 +65,14 @@ final class PlayerProfileCache {
     void invalidate(VaelithPlayerId id) {
         Objects.requireNonNull(id, "id");
         synchronized (lock) {
+            generation++;
             entries.remove(id);
         }
     }
 
     void clear() {
         synchronized (lock) {
+            generation++;
             entries.clear();
         }
     }
@@ -69,6 +80,17 @@ final class PlayerProfileCache {
     int size() {
         synchronized (lock) {
             return entries.size();
+        }
+    }
+
+    private void putLocked(PlayerProfile profile) {
+        Entry previous = entries.get(profile.id());
+        if (previous != null && previous.profile().lastSeenAt().isAfter(profile.lastSeenAt())) {
+            return;
+        }
+        entries.put(profile.id(), new Entry(profile, nanoTime.getAsLong()));
+        while (entries.size() > maximumEntries) {
+            entries.remove(entries.keySet().iterator().next());
         }
     }
 
