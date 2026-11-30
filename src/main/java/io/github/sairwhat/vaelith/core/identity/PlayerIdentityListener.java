@@ -181,7 +181,8 @@ final class PlayerIdentityListener implements Listener, AutoCloseable {
                 session.playerId(),
                 session.sessionId(),
                 session.provider(),
-                session.provenance(),
+                session.authenticationMethod(),
+                session.assuranceSource(),
                 session.username(),
                 previousUsername
         ));

@@ -12,6 +12,13 @@ public interface PlayerIdentityService extends AutoCloseable {
             String username
     );
 
+    /**
+     * Resolves or creates the exact scoped identity without opening a platform identity
+     * session or emitting identity lifecycle events. Authentication may use this to keep
+     * identity readiness separate from session activation.
+     */
+    CompletionStage<PlayerProfile> resolveIdentity(IdentityEvidence evidence, String username);
+
     Optional<PlayerSession> disconnect(UUID platformPlayerId);
 
     Optional<PlayerSession> disconnect(PlayerSession session);

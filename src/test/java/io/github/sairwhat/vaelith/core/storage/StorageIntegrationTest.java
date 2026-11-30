@@ -83,7 +83,7 @@ class StorageIntegrationTest {
                 }
                 return applied;
             }));
-            assertEquals(List.of("1", "100", "101"), versions);
+            assertEquals(List.of("1", "2", "100", "101"), versions);
 
             StorageTestSupport.closeAndWait(service);
             service = startSqlite(temporaryDirectory, 4, 128);
@@ -100,7 +100,7 @@ class StorageIntegrationTest {
                     return results.getInt(1);
                 }
             }));
-            assertEquals(3, appliedCount);
+            assertEquals(4, appliedCount);
         } finally {
             StorageTestSupport.closeAndWait(service);
         }

@@ -1,8 +1,8 @@
 # ADR-0007: Proxy provenance and modern-forwarding trust
 
-- Status: Proposed; Phase 4A review required
+- Status: Accepted with prototype gate by human approval on 2026-11-30
 - Date: 2026-11-30
-- Approval reference: None; this ADR is not accepted and authorizes no production implementation.
+- Approval reference: Human Phase 4A approval on 2026-11-30. No production proxy authentication is authorized until the Phase 4B.2 feasibility gate succeeds and is separately approved.
 
 ## Context and evidence
 
@@ -12,23 +12,28 @@ Velocity modern forwarding uses a MAC-protected payload and is recommended over 
 
 - Trust offline-mode UUID/IP data or the legacy BungeeCord forwarding fields.
 - Trust all modern-forwarded sessions based solely on the backend's matching shared forwarding secret.
-- Restrict the proxy trust domain to a fixed premium-only online-mode proxy with modern forwarding and a private backend, and separately design a per-session assertion if hybrid/per-connection auth is introduced.
+- Restrict the proxy trust domain to a fixed premium-only online-mode proxy with modern forwarding and a private backend, while providing a separate per-session assertion to establish authentication at the backend.
 - Send an unsigned generic boolean on a plugin-message channel.
 
-## Proposed decision
+## Accepted direction
 
-- Treat `TRUSTED_PROXY` as a claim that requires a concrete verifier; the enum or schema value is not proof.
+- Verified premium Minecraft identity remains canonical provider `MOJANG`; the assertion assurance source is `TRUSTED_VELOCITY`. `TRUSTED_PROXY` is legacy-only and never proof.
 - Prefer Velocity modern forwarding only, with a strong secret, exact Paper proxy settings, loopback/private backend listener, and a network firewall. Do not accept legacy forwarding as a Vaelith trust source.
-- For a premium-only trust domain, review whether fixed proxy configuration plus authenticated modern forwarding is sufficient, and prohibit per-connection offline mode in that domain.
-- If a backend needs per-player assurance or local-password status, require a separate versioned, audience/network/backend-scoped assertion from the trusted proxy. It must bind subject, method, session nonce, issue/expiry, replay policy and key ID, and be cryptographically verified by the backend. The transport and key-management design remain unselected.
+- Modern forwarding alone must never establish premium authentication. A backend must validate the separate, challenge-bound, versioned HMAC-SHA-256 assertion before creating `TRUSTED_VELOCITY` evidence.
+- Use distinct forwarding and assertion credentials; assertion keys are backend-specific or equivalently isolated, and support rotation and revocation. Validate issuer, subject, audience, exact scope, expiry, connection generation, bounded challenge, strict format/size, single-use consumption, and MAC in constant time.
+- The assertion design is approved as the implementation direction, but production use is blocked until a public plugin-message prototype proves current-connection binding. If it cannot, stop and propose an authenticated private control channel.
 - Handle Vaelith control messages at Velocity and consume them rather than blindly forwarding client-originated plugin messages.
 
 ## Consequences and failure modes
 
-- A valid forwarding MAC proves control of the configured proxy secret and payload integrity, not Mojang authentication or local-password success.
+- A valid modern-forwarding MAC proves control of the configured forwarding secret and payload integrity, not Mojang authentication or local-password success. An offline-mode proxy can issue valid modern-forwarding data.
 - A leaked/mismatched secret, directly reachable backend, wrong online-mode config, legacy mode, malformed/expired/replayed assertion, or client-sourced message fails closed.
 - Modern forwarding does not protect password confidentiality; offline-mode client transport requires a separate privacy/confidentiality design.
 - The signed assertion must not become an authorization token; permissions remain a separate service and policy.
+
+## Phase 4B.2 gate and implementation status
+
+The human approved the challenge-bound assertion direction with the conditions above. Phase 4B.1 defines only the restricted `TRUSTED_VELOCITY` evidence contract; it includes no Velocity companion or assertion encoder/verifier and cannot authenticate a proxy session. The public-message source, delivery order, subject/session binding, key rotation/revocation, and failure cases must pass the isolated feasibility gate before any production implementation.
 
 ## Validation / tests
 

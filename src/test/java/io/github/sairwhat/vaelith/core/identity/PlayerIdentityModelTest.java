@@ -15,20 +15,32 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlayerIdentityModelTest {
     @Test
-    void providerAndVerificationComeFromExplicitPlatformModeNotUuidShape() {
+    void identityProviderMethodAndAssuranceSourceAreDistinctFacts() {
         UUID arbitraryUuid = UUID.nameUUIDFromBytes("same-id-for-both-sources".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         IdentityEvidence online = IdentityEvidence.fromPaperSession(arbitraryUuid, true);
         IdentityEvidence offline = IdentityEvidence.fromPaperSession(arbitraryUuid, false);
+        UUID connectionId = UUID.randomUUID();
+        VerifiedLoginEvidence velocity = VerifiedLoginEvidence.trustedVelocityMojangSession(
+                connectionId,
+                arbitraryUuid
+        );
+        IdentityEvidence proxied = velocity.identityEvidence();
 
         assertEquals(IdentityProvider.MOJANG, online.provider());
-        assertEquals(VerificationProvenance.PAPER_ONLINE_MODE_AUTHENTICATED, online.provenance());
+        assertEquals(AuthenticationMethod.MOJANG_SESSION, online.authenticationMethod());
+        assertEquals(AssuranceSource.NATIVE_SERVER, online.assuranceSource());
         assertTrue(online.verified());
         assertEquals(IdentityProvider.OFFLINE, offline.provider());
-        assertEquals(VerificationProvenance.OFFLINE_PROFILE_UNVERIFIED, offline.provenance());
+        assertEquals(AuthenticationMethod.NONE, offline.authenticationMethod());
+        assertEquals(AssuranceSource.UNVERIFIED_OFFLINE, offline.assuranceSource());
         assertFalse(offline.verified());
         assertNotEquals(online.provider(), offline.provider());
+        assertEquals(IdentityProvider.MOJANG, proxied.provider());
+        assertEquals(AuthenticationMethod.MOJANG_SESSION, proxied.authenticationMethod());
+        assertEquals(AssuranceSource.TRUSTED_VELOCITY, proxied.assuranceSource());
+        assertEquals(online.externalId(), proxied.externalId());
+        assertEquals(connectionId, velocity.connectionId());
         assertEquals(IdentityProvider.TRUSTED_PROXY.name(), "TRUSTED_PROXY");
-        assertEquals(VerificationProvenance.TRUSTED_PROXY_VERIFIED.name(), "TRUSTED_PROXY_VERIFIED");
     }
 
     @Test
@@ -206,7 +218,8 @@ class PlayerIdentityModelTest {
                 platformId,
                 playerId,
                 evidence.provider(),
-                evidence.provenance(),
+                evidence.authenticationMethod(),
+                evidence.assuranceSource(),
                 "Closing",
                 now,
                 profile,
@@ -233,7 +246,8 @@ class PlayerIdentityModelTest {
                 entry.platformPlayerId(),
                 id,
                 entry.evidence().provider(),
-                entry.evidence().provenance(),
+                entry.evidence().authenticationMethod(),
+                entry.evidence().assuranceSource(),
                 entry.username(),
                 now,
                 profile,

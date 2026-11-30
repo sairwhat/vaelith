@@ -10,7 +10,8 @@ public record PlayerSession(
         UUID platformPlayerId,
         VaelithPlayerId playerId,
         IdentityProvider provider,
-        VerificationProvenance provenance,
+        AuthenticationMethod authenticationMethod,
+        AssuranceSource assuranceSource,
         String username,
         Instant connectedAt,
         PlayerProfile profile,
@@ -22,7 +23,8 @@ public record PlayerSession(
         Objects.requireNonNull(platformPlayerId, "platformPlayerId");
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(provider, "provider");
-        Objects.requireNonNull(provenance, "provenance");
+        Objects.requireNonNull(authenticationMethod, "authenticationMethod");
+        Objects.requireNonNull(assuranceSource, "assuranceSource");
         username = PlayerName.validate(username);
         Objects.requireNonNull(connectedAt, "connectedAt");
         Objects.requireNonNull(profile, "profile");
@@ -32,12 +34,15 @@ public record PlayerSession(
             throw new IllegalArgumentException("Session profile does not match its identity");
         }
         boolean valid = switch (provider) {
-            case MOJANG -> provenance == VerificationProvenance.PAPER_ONLINE_MODE_AUTHENTICATED;
-            case OFFLINE -> provenance == VerificationProvenance.OFFLINE_PROFILE_UNVERIFIED;
-            case TRUSTED_PROXY -> provenance == VerificationProvenance.TRUSTED_PROXY_VERIFIED;
+            case MOJANG -> authenticationMethod == AuthenticationMethod.MOJANG_SESSION
+                    && (assuranceSource == AssuranceSource.NATIVE_SERVER
+                    || assuranceSource == AssuranceSource.TRUSTED_VELOCITY);
+            case OFFLINE -> authenticationMethod == AuthenticationMethod.NONE
+                    && assuranceSource == AssuranceSource.UNVERIFIED_OFFLINE;
+            case TRUSTED_PROXY -> false;
         };
         if (!valid) {
-            throw new IllegalArgumentException("Session identity provider and provenance do not match");
+            throw new IllegalArgumentException("Session identity provider, method and source do not match");
         }
     }
 

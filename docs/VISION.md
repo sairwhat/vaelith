@@ -4,7 +4,7 @@ Vaelith replaces common server-management plugins with one cohesive, configurabl
 
 ## Product surfaces
 - Vaelith: modular Paper/Folia plugin (`Vaelith.jar`).
-- Vaelith Auth: optional authentication module; official premium identity verification and hybrid support where proven.
+- Vaelith Auth: optional authentication module; official premium identity verification by default and hybrid support as a long-term requirement only where a secure end-to-end flow is proven.
 - Vaelith Velocity: companion proxy plugin for identity and network routing.
 - Vaelith Connect: authenticated plugin-to-backend communication.
 - Vaelith Panel: staff dashboard; Studio is its no-code customization section, not a separate product.

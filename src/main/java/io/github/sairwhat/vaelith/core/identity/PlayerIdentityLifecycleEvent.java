@@ -18,7 +18,8 @@ public final class PlayerIdentityLifecycleEvent extends Event {
     private final VaelithPlayerId playerId;
     private final UUID sessionId;
     private final IdentityProvider provider;
-    private final VerificationProvenance provenance;
+    private final AuthenticationMethod authenticationMethod;
+    private final AssuranceSource assuranceSource;
     private final String username;
     private final Optional<String> previousUsername;
 
@@ -27,7 +28,8 @@ public final class PlayerIdentityLifecycleEvent extends Event {
             VaelithPlayerId playerId,
             UUID sessionId,
             IdentityProvider provider,
-            VerificationProvenance provenance,
+            AuthenticationMethod authenticationMethod,
+            AssuranceSource assuranceSource,
             String username,
             Optional<String> previousUsername
     ) {
@@ -35,7 +37,8 @@ public final class PlayerIdentityLifecycleEvent extends Event {
         this.playerId = Objects.requireNonNull(playerId, "playerId");
         this.sessionId = Objects.requireNonNull(sessionId, "sessionId");
         this.provider = Objects.requireNonNull(provider, "provider");
-        this.provenance = Objects.requireNonNull(provenance, "provenance");
+        this.authenticationMethod = Objects.requireNonNull(authenticationMethod, "authenticationMethod");
+        this.assuranceSource = Objects.requireNonNull(assuranceSource, "assuranceSource");
         this.username = PlayerName.validate(username);
         this.previousUsername = Objects.requireNonNull(previousUsername, "previousUsername")
                 .map(PlayerName::validate);
@@ -57,8 +60,12 @@ public final class PlayerIdentityLifecycleEvent extends Event {
         return provider;
     }
 
-    public VerificationProvenance provenance() {
-        return provenance;
+    public AuthenticationMethod authenticationMethod() {
+        return authenticationMethod;
+    }
+
+    public AssuranceSource assuranceSource() {
+        return assuranceSource;
     }
 
     public String username() {

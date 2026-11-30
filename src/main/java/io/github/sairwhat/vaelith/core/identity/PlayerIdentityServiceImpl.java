@@ -94,7 +94,8 @@ final class PlayerIdentityServiceImpl implements PlayerIdentityService {
                         entry.platformPlayerId(),
                         resolved.profile().id(),
                         evidence.provider(),
-                        evidence.provenance(),
+                        evidence.authenticationMethod(),
+                        evidence.assuranceSource(),
                         checkedUsername,
                         JdbcPlayerIdentityRepository.fromEpochMicros(observedAtMicros),
                         resolved.profile(),
@@ -126,6 +127,36 @@ final class PlayerIdentityServiceImpl implements PlayerIdentityService {
             }
         });
         return begin.completion().minimalCompletionStage();
+    }
+
+    @Override
+    public CompletionStage<PlayerProfile> resolveIdentity(IdentityEvidence evidence, String username) {
+        Objects.requireNonNull(evidence, "evidence");
+        String checkedUsername = PlayerName.validate(username);
+        long observedAtMicros;
+        synchronized (lifecycleLock) {
+            if (closed) {
+                return CompletableFuture.failedStage(
+                        new PlayerIdentityException("Player identity service is closed")
+                );
+            }
+            observedAtMicros = nextObservedAtMicros();
+        }
+        return submit(transaction -> repository.resolve(
+                        transaction,
+                        evidence,
+                        checkedUsername,
+                        observedAtMicros
+                ))
+                .thenApply(resolution -> {
+                    synchronized (lifecycleLock) {
+                        if (!closed) {
+                            profileCache.invalidate(resolution.profile().id());
+                            profileCache.put(resolution.profile());
+                        }
+                    }
+                    return resolution.profile();
+                });
     }
 
     @Override

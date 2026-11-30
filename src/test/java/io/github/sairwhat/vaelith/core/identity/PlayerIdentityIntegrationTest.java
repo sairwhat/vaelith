@@ -105,8 +105,9 @@ class PlayerIdentityIntegrationTest {
             List<PlayerIdentityMapping> premiumMappings = await(identities.identityMappings(premiumPlayerId));
             assertEquals(1, premiumMappings.size());
             assertEquals(IdentityProvider.MOJANG, premiumMappings.getFirst().provider());
-            assertEquals(VerificationProvenance.PAPER_ONLINE_MODE_AUTHENTICATED,
-                    premiumMappings.getFirst().provenance());
+            assertEquals(AuthenticationMethod.MOJANG_SESSION,
+                    premiumMappings.getFirst().authenticationMethod());
+            assertEquals(AssuranceSource.NATIVE_SERVER, premiumMappings.getFirst().assuranceSource());
             assertTrue(premiumMappings.getFirst().verified());
             assertEquals(premiumExternalId, premiumMappings.getFirst().externalId());
 
@@ -131,6 +132,26 @@ class PlayerIdentityIntegrationTest {
             List<UsernameHistoryEntry> history = await(identities.usernameHistory(premiumPlayerId, 10));
             assertEquals(List.of("Alexis", "Alex"), history.stream().map(UsernameHistoryEntry::username).toList());
             assertEquals(1, await(identities.usernameHistory(premiumPlayerId, 1)).size());
+            assertTrue(identities.disconnect(renamed).isPresent());
+
+            UUID proxyConnectionId = UUID.randomUUID();
+            IdentityEvidence proxyEvidence = VerifiedLoginEvidence.trustedVelocityMojangSession(
+                    proxyConnectionId,
+                    premiumExternalId
+            ).identityEvidence();
+            PlayerSession proxyAuthenticated = await(identities.openSession(
+                    proxyConnectionId,
+                    proxyEvidence,
+                    "Alexis"
+            ));
+            assertEquals(premiumPlayerId, proxyAuthenticated.playerId());
+            assertEquals(IdentityProvider.MOJANG, proxyAuthenticated.provider());
+            assertEquals(AuthenticationMethod.MOJANG_SESSION, proxyAuthenticated.authenticationMethod());
+            assertEquals(AssuranceSource.TRUSTED_VELOCITY, proxyAuthenticated.assuranceSource());
+            PlayerIdentityMapping updatedPremiumMapping =
+                    await(identities.identityMappings(premiumPlayerId)).getFirst();
+            assertEquals(AssuranceSource.TRUSTED_VELOCITY, updatedPremiumMapping.assuranceSource());
+            assertTrue(identities.disconnect(proxyAuthenticated).isPresent());
 
             PlayerSession sameNameDifferentIdentity = await(identities.openSession(
                     UUID.randomUUID(),
@@ -147,7 +168,8 @@ class PlayerIdentityIntegrationTest {
             ));
             assertNotEquals(premiumPlayerId, offline.playerId());
             assertEquals(IdentityProvider.OFFLINE, offline.provider());
-            assertEquals(VerificationProvenance.OFFLINE_PROFILE_UNVERIFIED, offline.provenance());
+            assertEquals(AuthenticationMethod.NONE, offline.authenticationMethod());
+            assertEquals(AssuranceSource.UNVERIFIED_OFFLINE, offline.assuranceSource());
             assertFalse(offline.verified());
             assertEquals(Optional.of(offline.profile()), await(identities.findOfflineProfile(premiumExternalId)));
             assertEquals(Optional.empty(), await(identities.findByIdentity(
@@ -155,6 +177,20 @@ class PlayerIdentityIntegrationTest {
                     premiumExternalId
             )));
             assertTrue(identities.disconnect(offline).isPresent());
+
+            VaelithPlayerId legacyProxyPlayerId = new VaelithPlayerId(UUID.randomUUID());
+            await(insertLegacyProxyMapping(storage, PRIMARY_SCOPE, legacyProxyPlayerId, premiumExternalId));
+            assertEquals(
+                    Optional.of(legacyProxyPlayerId),
+                    await(identities.findByIdentity(IdentityProvider.TRUSTED_PROXY, premiumExternalId))
+                            .map(PlayerProfile::id)
+            );
+            PlayerIdentityMapping legacyProxyMapping =
+                    await(identities.identityMappings(legacyProxyPlayerId)).getFirst();
+            assertEquals(IdentityProvider.TRUSTED_PROXY, legacyProxyMapping.provider());
+            assertEquals(AssuranceSource.LEGACY_TRUSTED_PROXY, legacyProxyMapping.assuranceSource());
+            assertFalse(legacyProxyMapping.verified());
+            assertNotEquals(premiumPlayerId, legacyProxyPlayerId);
 
             await(identities.setPreference(premiumPlayerId, "ui.locale", "en-US"));
             assertEquals(Optional.of("en-US"), await(identities.preference(premiumPlayerId, "ui.locale")));
@@ -234,8 +270,13 @@ class PlayerIdentityIntegrationTest {
             } finally {
                 otherNetwork.close();
             }
-            assertEquals(Optional.of(renamed.profile()),
-                    await(identities.findByIdentity(IdentityProvider.MOJANG, premiumExternalId)));
+            PlayerProfile resolvedAfterProxySession = await(identities.findByIdentity(
+                    IdentityProvider.MOJANG,
+                    premiumExternalId
+            )).orElseThrow();
+            assertEquals(renamed.playerId(), resolvedAfterProxySession.id());
+            assertEquals("Alexis", resolvedAfterProxySession.currentUsername());
+            assertTrue(resolvedAfterProxySession.lastSeenAt().isAfter(renamed.profile().lastSeenAt()));
 
             verifyConcurrentProfileCreation(storage, identities, PRIMARY_SCOPE, workerCount);
             verifyShutdownDuringLoad(storage, primaryConfiguration, PRIMARY_SCOPE, workerCount);
@@ -345,7 +386,7 @@ class PlayerIdentityIntegrationTest {
             assertEquals(winner.playerId(), persisted.id());
             assertEquals("RacingName", persisted.currentUsername());
             int mappingRows = await(storage.transaction(scope, transaction -> {
-                String sql = "SELECT count(*) FROM vaelith_player_identities WHERE "
+                String sql = "SELECT count(*) FROM vaelith_player_identity_evidence WHERE "
                         + transaction.scopePredicate().sql()
                         + " AND identity_provider = ? AND external_id = ?";
                 try (PreparedStatement statement = transaction.connection().prepareStatement(sql)) {
@@ -365,6 +406,44 @@ class PlayerIdentityIntegrationTest {
             callers.shutdownNow();
             assertTrue(callers.awaitTermination(10, TimeUnit.SECONDS));
         }
+    }
+
+    private static CompletionStage<Void> insertLegacyProxyMapping(
+            StorageService storage,
+            StorageScope scope,
+            VaelithPlayerId playerId,
+            UUID externalId
+    ) {
+        long observedAt = JdbcPlayerIdentityRepository.toEpochMicros(java.time.Instant.now());
+        return storage.transaction(scope, transaction -> {
+            try (PreparedStatement profile = transaction.connection().prepareStatement("""
+                    INSERT INTO vaelith_player_profiles
+                        (scope_type, tenant_id, network_id, scope_id, player_id,
+                         current_username, first_seen_at, last_seen_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """)) {
+                int parameter = transaction.scopePredicate().bind(profile, 1);
+                profile.setString(parameter++, playerId.value().toString());
+                profile.setString(parameter++, "LegacyProxy");
+                profile.setLong(parameter++, observedAt);
+                profile.setLong(parameter, observedAt);
+                profile.executeUpdate();
+            }
+            try (PreparedStatement identity = transaction.connection().prepareStatement("""
+                    INSERT INTO vaelith_player_identities
+                        (scope_type, tenant_id, network_id, scope_id, identity_provider, external_id,
+                         verification_provenance, verified, player_id, first_seen_at, last_seen_at)
+                    VALUES (?, ?, ?, ?, 'TRUSTED_PROXY', ?, 'TRUSTED_PROXY_VERIFIED', 1, ?, ?, ?)
+                    """)) {
+                int parameter = transaction.scopePredicate().bind(identity, 1);
+                identity.setString(parameter++, externalId.toString());
+                identity.setString(parameter++, playerId.value().toString());
+                identity.setLong(parameter++, observedAt);
+                identity.setLong(parameter, observedAt);
+                identity.executeUpdate();
+            }
+            return null;
+        });
     }
 
     private static void verifyShutdownDuringLoad(

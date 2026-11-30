@@ -2,12 +2,12 @@
 
 **Status:** Approved by the human on 2026-11-30.
 **Branch:** `feature/phase-3-player-identity`
-**Approval:** Phase 3 implementation and verification approved. ADR-0005's architectural decisions remain proposed and were not approved by this decision.
-**Decision record:** `docs/ADR/0005-player-identity-foundation.md` remains proposed.
+**Approval:** Phase 3 implementation and verification approved. At that time, ADR-0005's architecture was not accepted; it was subsequently accepted with amendment during Phase 4A approval on 2026-11-30.
+**Decision record:** `docs/ADR/0005-player-identity-foundation.md`.
 
 ## Approval record
 
-The human explicitly approved the Phase 3 implementation and verification results on 2026-11-30. This approves Phase 3 only; it does not accept ADR-0005's proposed architectural decisions or waive the compatibility and licensing requirements listed below. Phase 4A — Authentication Architecture and Feasibility — is separately authorized. Production authentication, Phase 4B, and later phases are not authorized.
+The human explicitly approved the Phase 3 implementation and verification results on 2026-11-30. The Phase 3 approval did not accept ADR-0005 or waive the compatibility and licensing requirements below. ADR-0005 was later accepted with amendment in Phase 4A. Phase 4B.1 is separately authorized; Phase 4B.2 and later subphases remain unauthorized.
 
 ## Delivered
 
@@ -21,7 +21,7 @@ The human explicitly approved the Phase 3 implementation and verification result
 - Additive configuration defaults for standalone tenant/network IDs and cache/session bounds. Defaults are merged in memory without rewriting existing user configuration.
 - Flyway now uses Vaelith's plugin classloader and treats a missing configured migration location as an initialization error. The first Leaf smoke found that the default thread context classloader did not discover the shaded migration; both runtime checks passed after this correction.
 
-Authentication implementation, account linking/merging, permissions, economy, backend, web, and Phase 4B or later work remain out of scope. Phase 4A architecture and feasibility research is separately authorized; see `docs/PHASE_4A.md`.
+Authentication implementation, account linking/merging, permissions, economy, backend, web, and Phase 4B work were outside Phase 3. Phase 4A was later approved; Phase 4B.1 contracts were separately authorized and are awaiting approval. Phase 4B.2 and later work remain unauthorized; see `docs/ROADMAP.md`.
 
 ## Verification
 
@@ -31,7 +31,7 @@ Authentication implementation, account linking/merging, permissions, economy, ba
 - Leaf 1.21.11 build 185 with PostgreSQL 18.7 from the existing Compose container — V1 was applied to an empty application schema; an authenticated join created one record, and reconnects after an abrupt host-memory crash and after graceful shutdown/restart reused the same internal ID while advancing last-seen. Flyway validated V1 on each restart, and graceful shutdown left zero application TCP connections. One test profile remains in the existing named volume; no rows or volume were deleted.
 - Both existing SQLite files were retained. The Leaf SQLite file contains its one manually tested profile; its SHA-256 remained unchanged throughout the PostgreSQL run. The temporary PostgreSQL config change was restored byte-for-byte, both server configs are back on SQLite, and the Compose container is stopped with its original named volume attached.
 - The Compose PostgreSQL test used the password from the existing container environment (not YAML or a JDBC URL) and temporary `ssl-mode: disable` for the localhost-only service, which has no TLS. Secrets were not printed. A temporary event observer was used for real-player event evidence and removed afterward.
-- The full Testcontainers suite exercised PostgreSQL 18.7 migrations and behavior. Paper runtime, two-player independent-region Folia concurrency, real-server in-flight callback shutdown, and full transitive-license inventory remain outstanding. ADR-0005 remains proposed. Phase 4A research is authorized, but production authentication and Phase 4B remain unauthorized.
+- The full Testcontainers suite exercised PostgreSQL 18.7 migrations and behavior. Paper runtime, two-player independent-region Folia concurrency, real-server in-flight callback shutdown, and full transitive-license inventory remain outstanding. ADR-0005 was accepted with amendment after the Phase 3 approval. Current authentication phase status is tracked in `docs/ROADMAP.md`.
 
 ## Limitations and remaining checks
 
@@ -44,5 +44,5 @@ Authentication implementation, account linking/merging, permissions, economy, ba
 
 ## Decisions and next dependencies
 
-- ADR-0005 remains proposed. The network-global identity namespace, provenance policy, local cache staleness, and session lifecycle contract require separate architectural review; Phase 3 implementation approval did not approve those decisions.
-- Phase 4A may investigate and document authentication architecture and perform isolated feasibility prototypes only. Do not implement production authentication, identity linking/merging, permissions, or Phase 4B and later work without separate approval.
+- ADR-0005 is accepted with amendment; see its Phase 4A approval record. V2 in Phase 4B.1 separates canonical provider, authentication method, and assurance source while preserving existing records.
+- Phase 4A is approved. Phase 4B.1 authentication contracts are implemented but awaiting approval and remain unwired. Do not begin Phase 4B.2, production authentication integration, identity linking/merging, permissions, or later work without separate approval.

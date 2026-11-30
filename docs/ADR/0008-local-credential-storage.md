@@ -1,8 +1,8 @@
 # ADR-0008: Local credential storage and password verification
 
-- Status: Proposed; Phase 4A review required
+- Status: Accepted for Phase 4B scope by human approval on 2026-11-30
 - Date: 2026-11-30
-- Approval reference: None; this ADR is not accepted and authorizes no production implementation.
+- Approval reference: Human Phase 4A approval on 2026-11-30. This accepts the Phase 4B exclusion and preserves hybrid as a long-term requirement; it does not authorize credential implementation.
 
 ## Context and evidence
 
@@ -15,26 +15,29 @@ The project security direction calls for Argon2id, per-password salts, rate limi
 - Add a separate scoped auth-principal/credential model with self-describing verifier records and bounded verification.
 - Select a Java Argon2 library and production parameters during feasibility work without target-runtime benchmarks or a license inventory.
 
-## Proposed decision
+## Accepted decision
 
 - Never persist plaintext or reversibly encrypted passwords. Prefer Argon2id with unique random salts and an encoded PHC verifier, subject to selecting a reviewed implementation and target-specific benchmark.
 - Treat the OWASP 19 MiB / 2 / 1 configuration as a candidate floor, not a production selection. Benchmark memory/time, concurrency, and abuse impact on supported Paper/Folia and proxy hosts. Respect RFC test vectors.
 - Keep auth principals/handles and credentials separate from provider UUID mappings and preferences. A local handle is a lookup identifier, not identity proof; do not use Minecraft names to resolve Vaelith identity.
 - Scope principals, credentials, uniqueness and foreign keys by the exact tenant/network. Additive SQLite/PostgreSQL migrations and restart/concurrency/revocation tests are required.
 - Rate-limit before expensive hashing, use a dedicated bounded async work path, cap password input and queued memory use, compare verifiers safely, redact command/chat/log/telemetry data, and fail closed on queue saturation or store errors.
-- Do not select an Argon2 dependency, parameter set, schema, rate-limit persistence model, retention policy, pepper, or login UX until separate review.
+- Phase 4B excludes local password authentication, credential storage, Argon2id, recovery, and hybrid login. No credential table or dependency is introduced.
+- Hybrid remains a long-term Vaelith product requirement. Future research prioritizes Velocity-based network architecture and protected credential channels, including HTTPS authentication through Vaelith Web.
+- HTTPS/web authentication does not make the Minecraft client-to-proxy/backend link confidential and does not prevent session interception. Standalone public vanilla-client hybrid remains unsupported unless a reviewed secure solution is established.
+- No Argon2 dependency, parameters, credential schema, rate-limit persistence, retention policy, pepper, or login UX is selected. These require a later separately authorized phase.
 
 ## Consequences and failure modes
 
 - Memory-hard verification requires bounded concurrency; an unbounded queue or hashing on a tick/region thread creates denial-of-service and server-lag risk.
-- Offline-mode Minecraft chat does not ensure password confidentiality, even with Argon2id at rest or modern proxy forwarding.
+- Offline-mode Minecraft chat does not ensure password confidentiality, even with Argon2id at rest, HTTPS used for a separate web login, or modern proxy forwarding.
 - Username-as-handle can cause squatting, collision, rename, and premium downgrade risks; explicit account-handle and proof-based linking rules are needed.
 - Credential revocation and cross-proxy rate limits need authoritative transactional semantics; Redis cannot be the sole credential/revocation authority.
 - Full dependency/transitive-license and vulnerability review remains mandatory before bundling.
 
 ## Validation / tests
 
-Phase 4A reviewed OWASP/RFC guidance only. No password library, verifier, credential table, hash benchmark, migration, account, or password was created or tested. Future gates are listed in `docs/PHASE_4A.md`.
+Phase 4A reviewed OWASP/RFC guidance only. Phase 4B.1 still creates no password library, verifier, credential table, hash benchmark, migration, local account, or password. Future gates are tracked in `docs/PHASE_4B1.md` and remain outside the authorized scope.
 
 ## Implementation trade-offs (not a selection)
 

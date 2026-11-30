@@ -1,9 +1,9 @@
 # Phase 4A — Authentication Architecture and Feasibility
 
-**Status:** Awaiting human approval; not approved.
+**Status:** Approved by the human on 2026-11-30, with the amendments in ADR-0005 through ADR-0008.
 **Branch:** `feature/phase-4a-auth-architecture`
-**Authorization:** Architecture research, official API/source review, and isolated local feasibility prototypes only.
-**Not authorized:** Production authentication, credential storage/migration, account linking or merging, permissions, website login, or Phase 4B.
+**Authorization:** Phase 4A findings and architecture are approved. Phase 4B.1 Authentication Contracts was separately authorized and is implemented; its report is `docs/PHASE_4B1.md`.
+**Current gate:** Phase 4B.1 is awaiting approval. Phase 4B.2 and all later implementation remain unauthorized until explicit human approval.
 
 ## Scope and outcome
 
@@ -13,7 +13,7 @@ Current recommendation:
 
 - Keep premium-only authentication as the secure default. For a standalone server, rely on native Paper/Folia online-mode authentication. For a network, authenticate at Velocity and use Velocity modern forwarding plus backend network isolation.
 - Do not treat a Bukkit join, an offline UUID, a username, a proxy connection, or a `TRUSTED_PROXY` enum as authentication evidence. Authentication and authorization remain separate.
-- Hybrid local-password support remains a candidate, not an approved feature. A vanilla client normally submits a password only after completing a game login (for example, as a command). In offline mode that client-to-proxy/backend connection does not provide confidentiality. A complete quarantine and protected credential channel are not yet demonstrated.
+- Hybrid authentication remains a long-term Vaelith product requirement, but local-password support is excluded from Phase 4B.1/4B.2 and remains unsupported until a protected credential channel and complete pre-auth restrictions are reviewed and proven. Velocity is the preferred future research direction over standalone protocol manipulation. HTTPS through Vaelith Web does not secure the Minecraft transport or prevent session interception.
 - Do not use legacy BungeeCord forwarding as a Vaelith identity trust source. Prefer modern forwarding; its MAC protects forwarded profile data but is not transport encryption and does not carry a local-password-authenticated state.
 
 No production auth code, dependencies, credential schema, migrations, or backend forwarding configuration were added in Phase 4A. Local Velocity runtime files remain ignored by Git.
@@ -42,30 +42,28 @@ No production auth code, dependencies, credential schema, migrations, or backend
 - Velocity's plugin-message documentation warns that a player can impersonate the proxy to the backend if messages are forwarded. Vaelith must consume/handle its reserved channel, validate source and payload, and never treat arbitrary client-originated messages as proxy authority.
 - No NMS, packet interception, reflection, or version-dependent internal API is proposed as a production solution in this phase. If a future prototype requires one, isolate it behind a versioned compatibility adapter and seek separate approval.
 
-## Proposed authentication and session state machine
+## Approved authentication and session state machine
 
-This is a proposal for review, not an implemented contract:
+The human approved this premium-only state model in ADR-0006. Phase 4B.1 implements the contracts, but does not activate them in gameplay:
 
 ```text
 CONNECTED_UNTRUSTED
-  -> TRANSPORT_AUTHENTICATED
-  -> AUTH_ACCOUNT_LOCATED (lookup only; still untrusted)
-  -> LOCAL_CREDENTIAL_PENDING -> LOCAL_CREDENTIAL_VERIFIED
-  -> IDENTITY_RESOLVED
+  -> EVIDENCE_VERIFIED
+  -> IDENTITY_RESOLVING
   -> AUTHENTICATED
-  -> SESSION_ACTIVE
-  -> ENDED / REVOKED
+  -> ACTIVE
+  -> ENDED | REVOKED | EXPIRED
 
-Any pre-auth state -> DENIED / CLOSED on invalid evidence, timeout,
-queue saturation, unavailable required storage/provider, or policy failure.
+Any pre-active state -> DENIED on invalid evidence, timeout, capacity,
+unavailable required storage/provider, scheduler failure, or policy failure.
 ```
 
-- Native premium flow can proceed from `TRANSPORT_AUTHENTICATED` to exact provider-scoped identity resolution without a local password. A configured online-mode value alone is not a fresh session result on a proxy backend.
-- Hybrid flow may locate a credential by an explicit local account handle, but that lookup does not authenticate the client or resolve a Vaelith player by Minecraft username. Password verification must succeed before assigning local-password assurance.
-- Only a successful verifier may transition to `AUTHENTICATED`. Profile/session creation or `PlayerJoinEvent` remains an identity/lifecycle observation, never an auth signal.
+- Native premium evidence and a future verified Velocity assertion both resolve the canonical exact-scoped `MOJANG` UUID; their assurance sources remain distinct (`NATIVE_SERVER` / `TRUSTED_VELOCITY`). A configured online-mode value or modern forwarding alone is not a fresh per-session proof on a proxy backend.
+- Local-password transitions are excluded from Phase 4B; any future hybrid work requires separate authorization and protected transport.
+- Only restricted verified evidence may transition to `EVIDENCE_VERIFIED`. Profile resolution or `PlayerJoinEvent` remains an identity/lifecycle observation, never an auth signal.
 - Authentication success is not authorization. Permission groups, OP, ranks, or account ownership are not granted by this state machine.
-- Disconnect, reconnect, entity retirement, proxy shutdown, or a newer session invalidates the old session token. Do not emit stale success events after the player has left.
-- All transitions are fail-closed. Invalid/missing/mismatched forwarding configuration, unknown auth method, unavailable required credential store, full bounded hash queue, timeout, stale callback, or unverified assertion cannot result in gameplay access.
+- Disconnect, reconnect, entity retirement, proxy shutdown, expiry, explicit revocation, or a newer generation invalidates the old token. Do not emit stale success after the player has left.
+- All transitions are fail-closed. Invalid/missing/mismatched forwarding configuration, unknown auth method, unavailable required identity store, timeout, stale callback, or unverified assertion cannot result in gameplay access.
 - Limit the unauthenticated player to the auth boundary only. Do not broadcast join/player-list details, expose gameplay worlds or inventories, accept gameplay commands/plugin messages, or preserve auth state across reconnect/restart unless a separately reviewed session policy explicitly allows it.
 
 ## Provenance and trust specification
@@ -82,15 +80,15 @@ Authentication evidence must be explicit, session-bound, and separate from ident
 
 Any future backend assertion must be versioned and audience-scoped (network and intended backend), bind a fresh proxy session ID/nonce, subject, method/assurance, issuer, issue/expiry times, and replay policy. It must be authenticated with a distinct, rotated secret or an equivalently reviewed trusted channel. Do not invent a generic boolean `verified` claim. Modern forwarding's shared secret is not automatically an application-authentication assertion, and a custom plugin message without source checks/MAC is not trusted.
 
-For a premium-only proxy, a reviewed alternative may be to accept all sessions only from a proxy whose online-mode policy is fixed to true, whose per-connection policy never forces offline, whose backend is reachable only through the proxy, and whose modern-forwarding config is matched. If per-connection hybrid/offline login is later supported, this global assumption no longer establishes per-player assurance; a per-session assertion or isolated backend trust domain is required.
+The approved backend trust direction requires a separate session-bound assertion derived from Velocity's per-connection Mojang-authenticated result. Fixed proxy online-mode configuration, backend isolation, and modern forwarding are necessary deployment controls but do not independently establish the backend's per-session authentication evidence.
 
 ## Threat model and mandatory controls
 
 | Threat | Required control / failure behavior |
 |---|---|
-| Offline client spoofs premium username/UUID or claims a proxy identity | Ignore name/UUID shape as proof. Require native platform auth or a verified modern-forwarding/proxy assertion. Do not fall back after premium authentication fails. |
+| Offline client spoofs premium username/UUID or claims a proxy identity | Ignore name/UUID shape as proof. Require native platform authentication or a separately verified, session-bound proxy assertion; modern forwarding alone is insufficient. Do not fall back after premium authentication fails. |
 | Attacker bypasses Velocity and connects directly to offline-mode backend | Bind backend to loopback or a private proxy-only interface; enforce OS/cloud firewall. Modern forwarding is a second layer, not a firewall replacement. Fail startup/acceptance if backend exposure is unresolved. |
-| Legacy forwarding spoofing | Do not treat legacy BungeeCord fields or `online-mode=false` as trusted provenance. Modern forwarding only for approved proxy trust. BungeeGuard remains a weaker legacy compatibility option, not the preferred Vaelith trust boundary. |
+| Legacy forwarding spoofing | Do not treat legacy BungeeCord fields or `online-mode=false` as authenticated evidence. Use modern forwarding for forwarded-payload integrity, but require a separate session assertion for proxy authentication. BungeeGuard remains a weaker legacy compatibility option, not the preferred Vaelith trust boundary. |
 | Replay or forged app-level proxy assertion | Verify MAC/signature, issuer, audience, exact scope, one-time session nonce, bounded expiry and replay state; reject missing, malformed, expired, wrong-network, wrong-backend, duplicate, or unknown-version assertions. |
 | Username collision, rename, account squat, or premium downgrade | Usernames are never Vaelith identity keys and never trigger automatic linking. Local credential handles are a separate scoped namespace. A known verified identity never enters offline fallback; conflict/uncertainty denies or uses an explicit proof-based flow. |
 | Password brute force and Argon2 memory/CPU exhaustion | Edge and account/network rate limits before expensive hashing; bounded async worker count and queue; maximum input size; constant-time verifier comparison; generic errors; bounded session attempts; queue saturation denies, never runs hashing on a tick/region thread. Avoid permanent account lockout as a trivial denial-of-service vector. |
@@ -102,9 +100,9 @@ For a premium-only proxy, a reviewed alternative may be to accept all sessions o
 
 `Velocity modern forwarding` supplies message integrity, not confidentiality. The proxy-to-backend network also needs firewall/loopback isolation; the client-to-proxy login/password transport needs its own confidentiality decision. Do not log IP addresses or retain raw IP-based rate-limit data without a separately approved privacy/retention policy.
 
-## Proposed persistence model (not implemented)
+## Persistence findings and Phase 4B.1 schema decision
 
-No Phase 4A migration was created. A later design should consider additive, SQLite/PostgreSQL-tested tables and explicit scoped uniqueness:
+No Phase 4A migration was created. The following auth-principal/credential model remains a future hybrid candidate only:
 
 - `auth_principals`: random internal auth-principal ID, tenant/network namespace, explicit local login handle (normalized for lookup), linked Vaelith player ID only through an explicit account-creation/proof flow, state and timestamps. A Minecraft username is not the handle by default and is never a Vaelith identity lookup key.
 - `auth_credentials`: credential ID, scoped principal/profile foreign key, credential type, encoded PHC Argon2id verifier including algorithm/version/parameters/salt, credential revision, creation/change/disable timestamps, and revocation state. No plaintext password, reversible encryption, or raw client-supplied identity as authority.
@@ -113,7 +111,9 @@ No Phase 4A migration was created. A later design should consider additive, SQLi
 - Credentials and profile identity mappings are distinct records. Password success must not silently convert an `OFFLINE` mapping into `MOJANG` or `TRUSTED_PROXY`, merge identities, or attach a profile by name.
 - Every uniqueness constraint, FK, query, and mutation must include the intended tenant/network scope. Migrations are additive, checksummed, repeatable, and tested against SQLite and PostgreSQL; no destructive schema edits or implicit fallback.
 
-OWASP currently recommends Argon2id with at least 19 MiB, two iterations, and parallelism one. RFC 9106 recommends benchmarked memory/time settings and gives a memory-constrained Argon2id recommendation of 64 MiB, three iterations, and four lanes. These are references for Phase 4B benchmarking, not a selected Vaelith parameter set. The implementation/library, work factor, memory cap, queue concurrency, and PHC parser limits remain unselected. Full transitive-license review is required.
+OWASP currently recommends Argon2id with at least 19 MiB, two iterations, and parallelism one. RFC 9106 recommends benchmarked memory/time settings and gives a memory-constrained Argon2id recommendation of 64 MiB, three iterations, and four lanes. These remain future hybrid references, not a selected Vaelith parameter set. The implementation/library, work factor, memory cap, queue concurrency, and PHC parser limits remain unselected. Full transitive-license review is required.
+
+Phase 4B.1 implements an additive V2 identity migration, not auth credentials or sessions: the new `vaelith_player_identity_evidence` table stores the canonical provider UUID plus separate `authentication_method` and `assurance_source`. V2 copies existing `MOJANG` and `OFFLINE` rows without changing IDs/profiles and preserves the original V1 table, including every legacy `TRUSTED_PROXY` row. It never promotes or merges legacy proxy identities. SQLite and PostgreSQL migration tests start from V1 data and verify preservation. Authentication sessions remain process-local and ephemeral; no `auth_sessions`, principal, or credential table is added.
 
 ## Velocity architecture candidate
 
@@ -131,28 +131,20 @@ Backend Vaelith: accept auth/provenance only from a reviewed session assertion
 - Premium-only network: keep Velocity online mode enabled; never invoke `forceOfflineMode`; use modern forwarding and Paper's native Velocity proxy support. Backend `online-mode=false` is a transport consequence, not authentication evidence. `proxies.velocity.online-mode` must match the proxy setting.
 - Hybrid candidate: if vanilla clients are supported, first complete online-mode proxy auth where required; route unauthenticated local-password users only to a restricted auth lobby using an explicit policy, never as a fallback after a premium failure. Velocity's command API can register a proxy command after login; its command arguments must be consumed and redacted before server forwarding or logging.
 - A local password typed by a vanilla client over an offline-mode Minecraft link is observable. Modern forwarding does not fix that. Until a protected transport/client flow is selected and tested, remote hybrid login is a release blocker.
-- Backend Vaelith cannot infer the per-player auth method from `server.getOnlineMode()` when running behind an offline-mode proxy. Do not trust a plugin message just because it used a custom channel; Velocity documents that clients can impersonate the proxy to a backend if messages are forwarded. Design and test a scoped, replay-resistant proxy assertion or a reviewed premium-only trust domain.
-- Use a separate Java 25-capable Velocity companion artifact if selected. Velocity 4.3.1 requires Java 25, while the current Paper plugin targets Java 21 bytecode. Phase 4B must decide the proxy artifact bytecode/build baseline and dependency/licensing strategy before implementation.
+- Backend Vaelith cannot infer the per-player auth method from `server.getOnlineMode()` when running behind an offline-mode proxy. Do not trust a plugin message just because it used a custom channel; Velocity documents that clients can impersonate the proxy to a backend if messages are forwarded. Before producing canonical `MOJANG` identity evidence with `TRUSTED_VELOCITY` assurance, require a scoped, replay-resistant proxy assertion. Legacy `TRUSTED_PROXY` mappings remain read-only and are not proof.
+- Phase 4B.4 is planned to use a separate Java 25-capable Velocity companion artifact alongside the Java 21-compatible server plugin. Before that subphase, verify the pinned Velocity API/runtime, bytecode/build baseline, dependency strategy, and full transitive licenses.
 
-## ADR-0005 review
+## ADR-0005 approval and implementation
 
-ADR-0005 remains **proposed**. Phase 3 implementation approval did not approve the ADR's architectural decisions. Its current status line records that distinction.
+ADR-0005 was accepted with amendment during Phase 4A approval. Phase 3 implementation approval did not itself accept the ADR.
 
-Sound foundations to retain for review:
+- Immutable Vaelith player IDs remain separate from provider UUIDs and names. Exact provider-plus-external-UUID lookup within a tenant/network namespace remains canonical; username lookup and automatic merging remain prohibited.
+- A verified Minecraft identity always has canonical provider `MOJANG`. Native login uses method `MOJANG_SESSION` / source `NATIVE_SERVER`; a future verified proxy assertion uses `MOJANG_SESSION` / source `TRUSTED_VELOCITY`. Both resolve the same scoped Vaelith Player ID.
+- Offline records remain `OFFLINE` / `NONE` / `UNVERIFIED_OFFLINE`. Legacy `TRUSTED_PROXY` mappings are not upgraded or merged; collisions and deployment-scope migrations require explicit handling.
+- `SESSION_STARTED` means profile persistence and identity-session activation only. It remains distinct from `AUTHENTICATED` and grants no permission.
+- The two-minute process-local profile cache and wall-clock ordering are not credential-verification or revocation authorities.
 
-- Immutable Vaelith player IDs remain separate from provider UUIDs and names.
-- Exact provider-plus-external-UUID lookup within a tenant/network namespace, no username identity lookup, no automatic merge, additive migrations, and explicit offline/unverified status prevent common account-takeover paths.
-- The existing identity lifecycle is async, bounded, session-token fenced, and does not claim authorization.
-
-Items that require an explicit ADR decision before or during Phase 4B:
-
-1. Phase 3's Bukkit adapter derives `MOJANG` provenance from the server's online-mode configuration. On a backend behind Velocity, the backend is deliberately offline-mode. That configuration alone cannot express whether this particular proxy session was Mojang-authenticated, especially if any per-connection offline mode is allowed.
-2. The schema can represent `TRUSTED_PROXY`, but Phase 3 deliberately has no verifier. A provider/provenance enum or a trusted network path is not itself a proof. Define the assertion source, matching config, cryptographic validation, replay boundary, lifetime, revocation and backend isolation before emitting a trusted-proxy auth event.
-3. `SESSION_STARTED` means identity profile persistence and session activation only. It must remain distinct from `AUTHENTICATED`; consumers must not use join or identity readiness for premium status, password success, or permission grants.
-4. The two-minute process-local profile cache and wall-clock ordering policy are not suitable for credential verification or revocation decisions. Authentication and local credential state need fresh, authoritative transactions or an explicitly reviewed bounded consistency policy.
-5. The `OFFLINE` external UUID record is a profile continuity observation, not local-password proof. Password principal creation, username changes, verified premium mappings, and proof-based linking need separate model and migration rules.
-
-No Phase 4A code changes modify those behaviors or mark ADR-0005 accepted.
+Phase 4B.1 implements the separated API and additive V2 table. Authentication contracts are not wired to normal gameplay.
 
 ## Prototype and verification record
 
@@ -171,32 +163,19 @@ No Phase 4A code changes modify those behaviors or mark ADR-0005 accepted.
 - Existing Leaf/Folia settings and identity records were not changed by this phase. No Paper server was provisioned; no Minecraft EULA was accepted on the user's behalf.
 - No production Java code or new runtime dependency was added. The only repository executable addition is the reproducible local Velocity provisioner; protocol clients, probe plugins, runtime copies, and forwarding keys are outside the repository.
 
-## Exact Phase 4B proposal (not approved)
+## Approved Phase 4B direction and subphase sequence
 
-The proposed first implementation is **premium-only authentication**. Exclude hybrid/local-password authentication, credential tables, password recovery, and password migrations. This is a concrete scope proposal, not authorization to start Phase 4B:
+The human approved the premium-only Phase 4B direction and the four amended ADRs on 2026-11-30. This approval does not authorize every subphase:
 
-1. **Standalone Paper/Folia/Leaf:** require native `online-mode=true`; derive Mojang assurance only from the platform's validated login contract, never from `AsyncPlayerPreLoginEvent` alone, server configuration on a proxy backend, UUID shape, or join.
-2. **Velocity network:** require Velocity online mode and a companion plugin that checks `Player.isOnlineMode()` after login and denies/reroutes any false-assurance connection before gameplay. Keep modern forwarding, a matched secret, loopback/private backend listeners, and an OS/network firewall. Build the Velocity companion for its Java 25 runtime separately from the Java 21-compatible Bukkit artifact.
-3. **Backend provenance:** prototype and review a separate versioned HMAC-SHA-256 session assertion before any production `TRUSTED_PROXY` event. The proposed canonical claim contains version and key ID, issuer/network, exact backend audience, forwarded subject UUID, `MOJANG` method/assurance, random 128-bit session ID/nonce, issue time, and expiry no more than 30 seconds later. Use a key distinct from the Velocity forwarding secret. The backend must compare subject with the current forwarded profile, validate scope/time/MAC in constant time, reject replay using a bounded nonce cache, bind success to the current backend session generation, and fail closed on missing, malformed, duplicate, expired, wrong-audience, queue-full, or stale results. The assertion is not a permission token and does not provide confidentiality.
-4. **Authentication contract:** add an explicit, session-bound authentication result separate from identity/profile lifecycle (`SESSION_STARTED`) and authorization. Do not add a generic caller-settable `verified` boolean. Invalidate results on disconnect, reconnect, entity retirement, and shutdown; Folia handoffs use `VaelithScheduler` and revalidate session generation on the owning entity context.
-5. **Persistence:** do not add local credential tables or an Argon2 dependency for a premium-only implementation. Reuse exact provider-plus-UUID identity lookup and current scoped storage; add only an additive migration if a separately reviewed authentication/provenance field is proven necessary.
-6. **Acceptance:** run actual online-mode success and failure/no-fallback tests on standalone Paper, Leaf, and Folia; validate assertion source/event timing, tamper, replay, wrong audience/backend, expiry, reconnect, direct backend bypass, wrong/missing key, proxy/backend outage, and shutdown on Velocity plus Leaf/Folia. Preserve the existing Folia independent-region and in-flight shutdown gates.
-7. **Explicit exclusions:** no hybrid login, local-password UX, account linking/merging, permissions, website auth, recovery, or production identity migration. If hybrid is desired, stop and propose a separately approved scope requiring a confidential vanilla-client credential channel and complete pre-auth isolation before storage implementation.
+1. **4B.1 — Authentication Contracts:** authorized and implemented; see `docs/PHASE_4B1.md`. Status is awaiting review/approval. The AuthService is not active in gameplay.
+2. **4B.2 — Proxy assertion feasibility gate:** **not authorized**. If explicitly approved, first prototype the public plugin-message design on isolated loopback systems. It must bind a challenge to the correct current backend connection, validate source/subject/audience/scope/generation, enforce strict size and format bounds, consume a single-use challenge, validate a versioned HMAC-SHA-256 in constant time, and test tamper, replay, expiry, key rotation/revocation and client-originated messages. Forwarding and assertion credentials must be distinct; assertion keys must be backend-specific or equivalently isolated. If reliable current-connection binding cannot be proved, stop and propose an authenticated private control channel.
+3. **4B.3 — Standalone native premium integration:** planned, not authorized. Require validated native online-mode success; test failure and no fallback on actual Paper, Leaf and Folia.
+4. **4B.4 — Velocity production integration:** planned, not authorized; depends on the successful 4B.2 gate. Use Velocity's per-session `Player.isOnlineMode()==true`, modern forwarding, the verified assertion, private/firewalled backends, and a separately built Java 25 companion alongside the Java 21-compatible server artifact.
+5. **4B.5 — End-to-end hardening:** planned, not authorized. Verify no gameplay before authentication, authorization separation, outages, disconnect/reconnect races, independent Folia regions, shutdown, direct-backend bypass, and runtime/license compatibility.
 
-This proposal keeps ADR-0005 through ADR-0008 **proposed**. The Argon2 candidate is not needed for the premium-only scope. If hybrid is later separately authorized, benchmark and license-review Argon2 before choosing parameters or adding credential storage.
+Modern forwarding is integrity/proxy-origin verification only. It does not prove official premium authentication; an offline-mode proxy can issue valid modern-forwarding payloads. Premium authentication requires native platform success or a verified, session-bound assertion based on Velocity's per-connection Mojang-authenticated result.
 
-## Phase 4B approval gates
-
-Do not begin Phase 4B until Phase 4A is reviewed and separately approved, and the proposed scope above is separately accepted or amended. Before production implementation:
-
-1. Review/accept or amend ADR-0005 through ADR-0007 separately; preserve backward compatibility or explicitly version any identity/auth API change. ADR-0008 remains relevant only if hybrid credentials are proposed.
-2. Approve premium-only scope and no-fallback semantics; keep every authentication event distinct from profile lifecycle and authorization.
-3. Prove the proposed backend assertion on disposable loopback fixtures before production code: client-forged/unsigned message, tamper, replay, wrong subject/audience/key, expiry, connect/reconnect ordering, and Folia session handoff.
-4. Decide the supported runtime matrix and separately package the Java 25 Velocity component; verify pinned API/runtime versions and all transitive licenses.
-5. Use disposable actual-runtime success/failure tests on Paper 1.21.11, Leaf 1.21.11, Folia 1.21.11, and Velocity 4.3.1. Do not infer independent-region safety from single-player tests; close existing Folia compatibility gates before relying on gameplay isolation.
-6. Test direct-backend firewall/bypass, config/key mismatch, auth-provider outage, proxy/backend outage, disconnect/reconnect races, replay, and graceful/in-flight shutdown. Keep all fixtures isolated from existing identity data.
-7. If hybrid is requested, pause and obtain a separate proposal/approval for the protected credential transport, complete quarantine, Argon2 implementation/parameters, bounded work, credential schema, scoped transactions, rate limits, retention, revocation, and recovery/migration tests.
-8. Keep permissions, account linking/merging, web authentication, and production migration outside this proposal.
+Local passwords, credentials, Argon2id, recovery, hybrid login, account linking/merging, permissions and web authentication are excluded from Phase 4B.1/4B.2. Hybrid remains a long-term requirement. Research should prioritize Velocity and protected credential channels, including HTTPS through Vaelith Web, without claiming HTTPS protects Minecraft transport or prevents session interception. Standalone public vanilla-client hybrid remains unsupported unless a reviewed secure solution is established.
 
 ## Official references reviewed (2026-11-30)
 

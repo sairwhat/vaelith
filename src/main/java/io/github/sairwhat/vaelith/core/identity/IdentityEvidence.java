@@ -12,18 +12,21 @@ import java.util.UUID;
 public final class IdentityEvidence {
     private final UUID externalId;
     private final IdentityProvider provider;
-    private final VerificationProvenance provenance;
+    private final AuthenticationMethod authenticationMethod;
+    private final AssuranceSource assuranceSource;
     private final boolean verified;
 
     private IdentityEvidence(
             UUID externalId,
             IdentityProvider provider,
-            VerificationProvenance provenance,
+            AuthenticationMethod authenticationMethod,
+            AssuranceSource assuranceSource,
             boolean verified
     ) {
         this.externalId = Objects.requireNonNull(externalId, "externalId");
         this.provider = Objects.requireNonNull(provider, "provider");
-        this.provenance = Objects.requireNonNull(provenance, "provenance");
+        this.authenticationMethod = Objects.requireNonNull(authenticationMethod, "authenticationMethod");
+        this.assuranceSource = Objects.requireNonNull(assuranceSource, "assuranceSource");
         this.verified = verified;
         validateCombination();
     }
@@ -33,15 +36,28 @@ public final class IdentityEvidence {
             return new IdentityEvidence(
                     externalId,
                     IdentityProvider.MOJANG,
-                    VerificationProvenance.PAPER_ONLINE_MODE_AUTHENTICATED,
+                    AuthenticationMethod.MOJANG_SESSION,
+                    AssuranceSource.NATIVE_SERVER,
                     true
             );
         }
         return new IdentityEvidence(
                 externalId,
                 IdentityProvider.OFFLINE,
-                VerificationProvenance.OFFLINE_PROFILE_UNVERIFIED,
+                AuthenticationMethod.NONE,
+                AssuranceSource.UNVERIFIED_OFFLINE,
                 false
+        );
+    }
+
+    static IdentityEvidence fromVerifiedLogin(VerifiedLoginEvidence evidence) {
+        Objects.requireNonNull(evidence, "evidence");
+        return new IdentityEvidence(
+                evidence.externalId(),
+                IdentityProvider.MOJANG,
+                evidence.authenticationMethod(),
+                evidence.assuranceSource(),
+                true
         );
     }
 
@@ -53,8 +69,12 @@ public final class IdentityEvidence {
         return provider;
     }
 
-    public VerificationProvenance provenance() {
-        return provenance;
+    public AuthenticationMethod authenticationMethod() {
+        return authenticationMethod;
+    }
+
+    public AssuranceSource assuranceSource() {
+        return assuranceSource;
     }
 
     public boolean verified() {
@@ -64,20 +84,24 @@ public final class IdentityEvidence {
     boolean sameIdentity(IdentityEvidence other) {
         return provider == other.provider
                 && externalId.equals(other.externalId)
-                && provenance == other.provenance
+                && authenticationMethod == other.authenticationMethod
+                && assuranceSource == other.assuranceSource
                 && verified == other.verified;
     }
 
     private void validateCombination() {
         boolean valid = switch (provider) {
-            case MOJANG -> provenance == VerificationProvenance.PAPER_ONLINE_MODE_AUTHENTICATED
+            case MOJANG -> authenticationMethod == AuthenticationMethod.MOJANG_SESSION
+                    && (assuranceSource == AssuranceSource.NATIVE_SERVER
+                    || assuranceSource == AssuranceSource.TRUSTED_VELOCITY)
                     && verified;
-            case OFFLINE -> provenance == VerificationProvenance.OFFLINE_PROFILE_UNVERIFIED
+            case OFFLINE -> authenticationMethod == AuthenticationMethod.NONE
+                    && assuranceSource == AssuranceSource.UNVERIFIED_OFFLINE
                     && !verified;
-            case TRUSTED_PROXY -> provenance == VerificationProvenance.TRUSTED_PROXY_VERIFIED && verified;
+            case TRUSTED_PROXY -> false;
         };
         if (!valid) {
-            throw new IllegalArgumentException("Identity provider and verification provenance do not match");
+            throw new IllegalArgumentException("Identity provider, method, source and verification do not match");
         }
     }
 }

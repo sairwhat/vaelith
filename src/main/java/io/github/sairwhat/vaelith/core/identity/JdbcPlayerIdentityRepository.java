@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -98,9 +99,9 @@ final class JdbcPlayerIdentityRepository {
             throws SQLException {
         Objects.requireNonNull(playerId, "playerId");
         String sql = """
-                SELECT identity_provider, verification_provenance, external_id, verified,
-                       first_seen_at, last_seen_at
-                FROM vaelith_player_identities
+                SELECT identity_provider, authentication_method, assurance_source, external_id, verified,
+                        first_seen_at, last_seen_at
+                FROM vaelith_player_identity_evidence
                 WHERE %s AND player_id = ?
                 ORDER BY identity_provider, external_id
                 """.formatted(transaction.scopePredicate().sql());
@@ -114,6 +115,31 @@ final class JdbcPlayerIdentityRepository {
                 }
             }
         }
+        String legacyProxySql = """
+                SELECT external_id, verified, first_seen_at, last_seen_at
+                FROM vaelith_player_identities
+                WHERE %s AND player_id = ? AND identity_provider = 'TRUSTED_PROXY'
+                ORDER BY external_id
+                """.formatted(transaction.scopePredicate().sql());
+        try (PreparedStatement statement = transaction.connection().prepareStatement(legacyProxySql)) {
+            int parameter = transaction.scopePredicate().bind(statement, 1);
+            statement.setString(parameter, playerId.value().toString());
+            try (ResultSet results = statement.executeQuery()) {
+                while (results.next()) {
+                    mappings.add(new PlayerIdentityMapping(
+                            IdentityProvider.TRUSTED_PROXY,
+                            AuthenticationMethod.NONE,
+                            AssuranceSource.LEGACY_TRUSTED_PROXY,
+                            UUID.fromString(results.getString("external_id")),
+                            false,
+                            fromEpochMicros(results.getLong("first_seen_at")),
+                            fromEpochMicros(results.getLong("last_seen_at"))
+                    ));
+                }
+            }
+        }
+        mappings.sort(Comparator.comparing((PlayerIdentityMapping mapping) -> mapping.provider().name())
+                .thenComparing(mapping -> mapping.externalId().toString()));
         return List.copyOf(mappings);
     }
 
@@ -219,9 +245,10 @@ final class JdbcPlayerIdentityRepository {
             String username,
             long observedAtMicros
     ) throws SQLException {
-        if (identity.provenance() != evidence.provenance() || identity.verified() != evidence.verified()) {
+        if (identity.authenticationMethod() != evidence.authenticationMethod()
+                || identity.verified() != evidence.verified()) {
             throw new PlayerIdentityException(
-                    "Identity verification provenance changed; explicit review is required"
+                    "Identity authentication method changed; explicit review is required"
             );
         }
         PlayerProfile previous = findProfile(connection, transaction, identity.playerId())
@@ -254,7 +281,7 @@ final class JdbcPlayerIdentityRepository {
                 previousUsername = Optional.of(previous.currentUsername());
             }
         }
-        updateIdentityLastSeen(connection, transaction, evidence, observedAtMicros);
+        updateIdentityEvidence(connection, transaction, evidence, observedAtMicros);
         PlayerProfile latest = findProfile(connection, transaction, identity.playerId())
                 .orElseThrow(() -> new PlayerIdentityException("Player profile disappeared during resolution"));
         return new Resolution(latest, false, previousUsername);
@@ -274,9 +301,12 @@ final class JdbcPlayerIdentityRepository {
             IdentityProvider provider,
             UUID externalId
     ) throws SQLException {
+        if (provider == IdentityProvider.TRUSTED_PROXY) {
+            return findLegacyProxyIdentityRow(connection, transaction, externalId);
+        }
         String sql = """
-                SELECT player_id, verification_provenance, verified
-                FROM vaelith_player_identities
+                SELECT player_id, authentication_method, assurance_source, verified
+                FROM vaelith_player_identity_evidence
                 WHERE %s AND identity_provider = ? AND external_id = ?
                 """.formatted(transaction.scopePredicate().sql());
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -289,8 +319,36 @@ final class JdbcPlayerIdentityRepository {
                 }
                 return Optional.of(new IdentityRow(
                         new VaelithPlayerId(UUID.fromString(results.getString("player_id"))),
-                        VerificationProvenance.valueOf(results.getString("verification_provenance")),
+                        AuthenticationMethod.valueOf(results.getString("authentication_method")),
+                        AssuranceSource.valueOf(results.getString("assurance_source")),
                         results.getInt("verified") == 1
+                ));
+            }
+        }
+    }
+
+    private Optional<IdentityRow> findLegacyProxyIdentityRow(
+            Connection connection,
+            StorageTransaction transaction,
+            UUID externalId
+    ) throws SQLException {
+        String sql = """
+                SELECT player_id, verified
+                FROM vaelith_player_identities
+                WHERE %s AND identity_provider = 'TRUSTED_PROXY' AND external_id = ?
+                """.formatted(transaction.scopePredicate().sql());
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            int parameter = transaction.scopePredicate().bind(statement, 1);
+            statement.setString(parameter, externalId.toString());
+            try (ResultSet results = statement.executeQuery()) {
+                if (!results.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new IdentityRow(
+                        new VaelithPlayerId(UUID.fromString(results.getString("player_id"))),
+                        AuthenticationMethod.NONE,
+                        AssuranceSource.LEGACY_TRUSTED_PROXY,
+                        false
                 ));
             }
         }
@@ -354,10 +412,11 @@ final class JdbcPlayerIdentityRepository {
             long observedAtMicros
     ) throws SQLException {
         String sql = """
-                INSERT INTO vaelith_player_identities
+                INSERT INTO vaelith_player_identity_evidence
                     (scope_type, tenant_id, network_id, scope_id, identity_provider,
-                     external_id, verification_provenance, verified, player_id, first_seen_at, last_seen_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     external_id, authentication_method, assurance_source, verified, player_id,
+                     first_seen_at, last_seen_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (scope_type, tenant_id, network_id, scope_id, identity_provider, external_id)
                 DO NOTHING
                 """;
@@ -365,7 +424,8 @@ final class JdbcPlayerIdentityRepository {
             int parameter = transaction.scopePredicate().bind(statement, 1);
             statement.setString(parameter++, evidence.provider().name());
             statement.setString(parameter++, evidence.externalId().toString());
-            statement.setString(parameter++, evidence.provenance().name());
+            statement.setString(parameter++, evidence.authenticationMethod().name());
+            statement.setString(parameter++, evidence.assuranceSource().name());
             statement.setInt(parameter++, evidence.verified() ? 1 : 0);
             statement.setString(parameter++, playerId.value().toString());
             statement.setLong(parameter++, observedAtMicros);
@@ -398,20 +458,22 @@ final class JdbcPlayerIdentityRepository {
         }
     }
 
-    private void updateIdentityLastSeen(
+    private void updateIdentityEvidence(
             Connection connection,
             StorageTransaction transaction,
             IdentityEvidence evidence,
             long observedAtMicros
     ) throws SQLException {
         String sql = """
-                UPDATE vaelith_player_identities
-                SET last_seen_at = ?
+                UPDATE vaelith_player_identity_evidence
+                SET authentication_method = ?, assurance_source = ?, last_seen_at = ?
                 WHERE %s AND identity_provider = ? AND external_id = ? AND last_seen_at < ?
                 """.formatted(transaction.scopePredicate().sql());
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setLong(1, observedAtMicros);
-            int parameter = transaction.scopePredicate().bind(statement, 2);
+            statement.setString(1, evidence.authenticationMethod().name());
+            statement.setString(2, evidence.assuranceSource().name());
+            statement.setLong(3, observedAtMicros);
+            int parameter = transaction.scopePredicate().bind(statement, 4);
             statement.setString(parameter++, evidence.provider().name());
             statement.setString(parameter++, evidence.externalId().toString());
             statement.setLong(parameter, observedAtMicros);
@@ -436,7 +498,8 @@ final class JdbcPlayerIdentityRepository {
     private PlayerIdentityMapping readIdentityMapping(ResultSet results) throws SQLException {
         return new PlayerIdentityMapping(
                 IdentityProvider.valueOf(results.getString("identity_provider")),
-                VerificationProvenance.valueOf(results.getString("verification_provenance")),
+                AuthenticationMethod.valueOf(results.getString("authentication_method")),
+                AssuranceSource.valueOf(results.getString("assurance_source")),
                 UUID.fromString(results.getString("external_id")),
                 results.getInt("verified") == 1,
                 fromEpochMicros(results.getLong("first_seen_at")),
@@ -481,7 +544,8 @@ final class JdbcPlayerIdentityRepository {
 
     private record IdentityRow(
             VaelithPlayerId playerId,
-            VerificationProvenance provenance,
+            AuthenticationMethod authenticationMethod,
+            AssuranceSource assuranceSource,
             boolean verified
     ) {
     }
