@@ -35,3 +35,12 @@ The project security direction calls for Argon2id, per-password salts, rate limi
 ## Validation / tests
 
 Phase 4A reviewed OWASP/RFC guidance only. No password library, verifier, credential table, hash benchmark, migration, account, or password was created or tested. Future gates are listed in `docs/PHASE_4A.md`.
+
+## Implementation trade-offs (not a selection)
+
+- The JDK does not provide a standard Argon2 API, so a future local-password feature needs a pinned implementation with a reviewed license and a bounded execution strategy.
+- `org.bouncycastle:bcprov-jdk18on:1.87` is a researched Java implementation candidate. Its publisher describes the Bouncy Castle license as reading like MIT, but the exact license text is its own; review the artifact's license and every transitive/distributed component rather than relabeling it as MIT. The provider offers a Java implementation without requiring an OS-specific native binary, which is attractive for a Java 21 Paper/Folia plugin. It still adds a sizeable cryptographic dependency and must be version-pinned, vulnerability-reviewed, tested against RFC 9106 vectors, and checked for Java 21 compatibility before selection.
+- If evaluated, use the library's Argon2id implementation directly and compare the derived verifier with a constant-time comparison. Benchmark candidate memory/time settings on the actual Leaf/Paper/Folia hosts; measure maximum concurrent memory and overload behavior, not just single-hash latency. The OWASP minimum and RFC 9106 memory-constrained recommendation remain reference points, not selected Vaelith parameters.
+- A premium-only Phase 4B would need no local password table or Argon2 dependency. If hybrid credentials are separately requested, first approve a protected client credential channel, then decide whether this candidate or another implementation is preferable and define PHC/parser bounds, rate limits, bounded workers, schema, revocation, and migrations. No library or credential design is approved by this ADR.
+
+References: [Bouncy Castle Java downloads](https://www.bouncycastle.org/download/bouncy-castle-java/), [Bouncy Castle license](https://www.bouncycastle.org/licence.html), [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), and [RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html).

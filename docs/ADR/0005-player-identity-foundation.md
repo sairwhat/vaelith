@@ -43,3 +43,13 @@ Phase 3 needs persistent player profiles and a Folia-safe online-session lifecyc
 - Validate all external IDs, names, namespace values, preference keys, values, list limits, and provenance/provider combinations before persistence.
 - Bind scope and identity values as JDBC parameters. Names are data only; never use them as identity keys or authorization input.
 - Test provider separation, trusted-proxy non-acceptance, exact tenant/network isolation, concurrency, reconnect races, storage failure, migration repeatability, and shutdown cleanup against both supported database providers.
+
+## Phase 4A authentication review
+
+ADR-0005 remains **proposed**; Phase 3 implementation approval did not accept this architecture.
+
+- The current Bukkit adapter's `MOJANG` classification is grounded in a standalone server's online-mode login. A Paper-derived backend behind Velocity is intentionally offline-mode, so that backend setting cannot establish per-player Mojang authentication.
+- `SESSION_STARTED` remains profile persistence/session lifecycle only. It must never be upgraded to `AUTHENTICATED`, used as a permission grant, or treated as proof because the player joined or resolved an identity.
+- A `TRUSTED_PROXY` enum is only a representation. Before a backend emits that provenance, Phase 4B must identify a verified, session-scoped source, exact network/backend audience, replay and expiry policy, key rotation, and fail-closed behavior. A modern-forwarding MAC alone is not a Vaelith local-auth assertion.
+- Phase 4A's isolated Velocity 4.3.1 prototypes verified modern forwarding to temporary Leaf 1.21.11 build 185 and Folia build 14 backends, rejection of direct backend connections, and rejection of a mismatched Leaf forwarding secret. These fake/offline-client tests do not prove Mojang authentication. The coordinated online-mode client result is tracked in `docs/PHASE_4A.md`.
+- Any later identity/provenance API change should be additive or explicitly versioned. Offline profile continuity remains unverified and cannot be silently linked to a premium identity.

@@ -32,4 +32,6 @@ Velocity modern forwarding uses a MAC-protected payload and is recommended over 
 
 ## Validation / tests
 
-Phase 4A provisioned Velocity 4.3.1 with localhost-only bind and a locally generated secret, then completed a startup/shutdown smoke. No backend, Paper/Folia proxy configuration, client login, or valid/invalid forwarding assertion was exercised. Future tests are listed in `docs/PHASE_4A.md`.
+Phase 4A used isolated copies only: Velocity 4.3.1 build 45, Leaf 1.21.11 build 185, and Folia 1.21.11 build 14, all with loopback listeners. With modern forwarding configured, an explicit-offline protocol fixture reached both Paper-derived backends. Direct connections to each backend were denied; a mismatched Leaf forwarding secret was denied. The fixture did not perform Mojang authentication and does not establish public-network security or encryption.
+
+A temporary Velocity plugin also exercised the public `PreLoginEvent` per-connection mode selector: forced offline reached the isolated Leaf backend, while forced online denied a fake client lacking a premium session. A separate online-mode proxy probe recorded `Player.isOnlineMode()==true` for a coordinated authenticated client; Velocity connected to Leaf and the human confirmed reaching the isolated test world. This is one successful premium login/forwarding observation, not a backend-verified Vaelith assertion or a broad compatibility claim. No production backend configuration or Vaelith auth code was added. Test evidence and limitations are in `docs/PHASE_4A.md`.
