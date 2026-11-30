@@ -1,0 +1,6 @@
+name: VaelithPhase4B2Prototype
+version: '0.1.0'
+main: io.github.sairwhat.vaelith.phase4b2.backend.BackendAssertionPlugin
+api-version: '1.21.11'
+folia-supported: true
+description: Isolated Phase 4B.2 assertion transport observer; not production authentication.
