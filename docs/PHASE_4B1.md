@@ -2,7 +2,7 @@
 
 **Phase 4A:** Approved by the human on 2026-11-30; see ADR-0005 through ADR-0008.
 **Phase 4B.1:** **Approved by the human on 2026-11-30** after the additional migration, identity, restricted-evidence, and SQLite loader checks recorded below.
-**Phase 4B.2:** Separately authorized on 2026-11-30 as an isolated feasibility prototype; it does not authorize production authentication integration.
+**Phase 4B.2:** Approved on 2026-11-30 as an isolated feasibility prototype only; it does not authorize production proxy authentication. Mandatory runtime gates remain before any production Velocity approval.
 **Runtime status:** Contracts and migration are implemented, but authentication is not registered or active in gameplay.
 
 ## Approved architecture
@@ -95,6 +95,7 @@ The original clean test run had one `NativeLibraryNotFoundException` in `SqliteD
 
 ## Deferred work and stop boundary
 
-- **Phase 4B.2 — proxy assertion feasibility gate:** authorized separately and in progress. It must test public plugin-message source and ordering, current-backend-connection binding, tamper/replay/expiry, wrong subject/audience/scope, backend-specific keys, rotation/revocation, client-originated control messages, and failure cases on isolated runtimes. If binding is unreliable, stop and propose an authenticated private control channel.
+- **Phase 4B.2 — proxy assertion feasibility gate:** approved on 2026-11-30 as feasibility only. Normal source/order/current-backend binding and backend switches passed on isolated Leaf and Folia; adversarial concurrent switching, reconnect/replay, and offline-forwarded-session rejection at the assertion boundary remain mandatory gates before production Velocity authentication approval. The isolated prototype is not production authentication.
+- **Phase 4B.3 — standalone native premium integration:** separately authorized on 2026-11-30; see the current roadmap. It does not include production Velocity authentication.
 - Later standalone native premium runtime integration, production Velocity companion, gameplay quarantine, and end-to-end hardening require separate phase authorization.
 - Local passwords, credential storage, Argon2id, account recovery, hybrid login, web authentication, account linking/merging, and permissions are excluded from Phase 4B.1/4B.2. Hybrid remains a long-term product requirement; future research prioritizes Velocity and protected credential channels including HTTPS via Vaelith Web. HTTPS alone does not secure the Minecraft transport or prevent session interception.

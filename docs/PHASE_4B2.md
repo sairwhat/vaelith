@@ -1,8 +1,8 @@
 # Phase 4B.2 — Proxy Assertion Feasibility
 
-**Status:** Authorized as an isolated feasibility prototype on 2026-11-30; runtime evidence collected, **awaiting human review/approval**. No production authentication integration is active or authorized.
+**Status:** **Approved by the human on 2026-11-30 as a feasibility prototype only.** This does not approve production proxy authentication.
 **Branch:** `feature/phase-4b2-proxy-assertion-prototype`
-**Stop boundary:** Do not start Phase 4B.3 or wire this prototype into gameplay without separate human approval.
+**Stop boundary:** Phase 4B.3 native standalone authentication is separately authorized. Do not start Phase 4B.4 or wire this proxy prototype into production gameplay without separate approval.
 
 ## Scope and trust boundary
 
@@ -65,10 +65,14 @@ The human repeated the authenticated Java Edition 1.21.11 test on the isolated F
 
 This confirms the same public-API source and current-backend binding path on Folia for a normal backend-switch sequence. As with Leaf, this was a single human-driven session, not a concurrent switch stress test. The user provided no credentials or launcher arguments; none were inspected.
 
-## Remaining Phase 4B.2 gates
+## Mandatory gates before production Velocity authentication approval
 
-- Automated challenge-consumption concurrency and replay/tamper/expiry tests passed; runtime shutdown was graceful on both platforms. A dedicated adversarial concurrent-backend-switch race and reconnect/replay runtime test were not performed.
-- Normal backend switching produced a fresh accepted assertion on the expected backend for all three connections on both Leaf and Folia. Public API current-connection binding therefore passed this feasibility test; a private control-channel fallback is not indicated by the observed results.
-- The phase evidence is **awaiting human review/approval**. Any additional race-stress test or changes remain within Phase 4B.2 and must be separately requested. Do not begin Phase 4B.3 or production integration without separate approval.
+- A dedicated adversarial concurrent-backend-switch race and reconnect/replay runtime test were not performed.
+- An offline-mode forwarded session has not yet been driven through the assertion boundary to prove that it is rejected there. (The separate online-mode proxy gate rejected a synthetic offline client before CONFIGURATION.)
+- Complete the other production network/runtime checks in `docs/PHASE_4A.md`, `docs/COMPATIBILITY.md`, and the future Phase 4B.5 hardening gate, including private backend reachability and denial before protected gameplay.
+- Automated challenge-consumption concurrency and replay/tamper/expiry tests passed; runtime shutdown was graceful on both platforms. These results do not replace the outstanding runtime gates above.
+- Normal backend switching produced a fresh accepted assertion on the expected backend for all three connections on both Leaf and Folia. Public API current-connection binding passed the feasibility test; a private control-channel fallback is not indicated by the observed results.
 
-No Phase 4B.3 work may begin until the human reviews this evidence and separately approves the next phase.
+These are mandatory before any production Velocity authentication approval. They do not block the separately authorized standalone native authentication work in Phase 4B.3. The Phase 4B.2 artifact remains isolated and is not used by production authentication.
+
+No Phase 4B.4 work may begin without separate human approval.

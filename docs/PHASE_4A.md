@@ -3,7 +3,7 @@
 **Status:** Approved by the human on 2026-11-30, with the amendments in ADR-0005 through ADR-0008.
 **Branch:** `feature/phase-4a-auth-architecture`
 **Authorization:** Phase 4A findings and architecture are approved. Phase 4B.1 Authentication Contracts was separately authorized and is implemented; its report is `docs/PHASE_4B1.md`.
-**Current gate:** Phase 4B.1 was approved on 2026-11-30. Phase 4B.2 is separately authorized for an isolated feasibility prototype only; production authentication integration and all later phases remain gated.
+**Current gate:** Phase 4B.1 and the Phase 4B.2 feasibility prototype were approved on 2026-11-30. Phase 4B.3 standalone native premium integration is separately authorized. Production Velocity authentication and Phase 4B.4 remain gated on outstanding runtime checks and separate approval.
 
 ## Scope and outcome
 
@@ -168,9 +168,9 @@ Phase 4B.1 implements the separated API and additive V2 table. Authentication co
 The human approved the premium-only Phase 4B direction and the four amended ADRs on 2026-11-30. This approval does not authorize every subphase:
 
 1. **4B.1 — Authentication Contracts:** approved 2026-11-30; see `docs/PHASE_4B1.md`. The `AuthService` remains inactive in gameplay.
-2. **4B.2 — Proxy assertion feasibility gate:** **authorized 2026-11-30 as an isolated prototype only; in progress**. The prototype must bind a challenge to the correct current backend connection, validate source/subject/audience/scope/generation, enforce strict size and format bounds, consume a single-use challenge, validate a versioned HMAC-SHA-256 in constant time, and test tamper, replay, expiry, key rotation/revocation and client-originated messages. Forwarding and assertion credentials must be distinct; assertion keys must be backend-specific or equivalently isolated. If reliable current-connection binding cannot be proved, stop and propose an authenticated private control channel.
-3. **4B.3 — Standalone native premium integration:** planned, not authorized. Require validated native online-mode success; test failure and no fallback on actual Paper, Leaf and Folia.
-4. **4B.4 — Velocity production integration:** planned, not authorized; depends on the successful 4B.2 gate. Use Velocity's per-session `Player.isOnlineMode()==true`, modern forwarding, the verified assertion, private/firewalled backends, and a separately built Java 25 companion alongside the Java 21-compatible server artifact.
+2. **4B.2 — Proxy assertion feasibility gate:** **approved 2026-11-30 as feasibility prototype only**. Normal source/order/current-backend binding and switching passed on isolated Leaf and Folia. Adversarial concurrent switching, reconnect/replay, offline-forwarded-session rejection at the assertion boundary, private backend reachability, and other production runtime checks remain mandatory before production Velocity authentication approval. If current-connection binding fails under those checks, stop and propose an authenticated private control channel.
+3. **4B.3 — Standalone native premium integration:** **authorized 2026-11-30**. Require validated native online-mode success; test failure and no fallback on actual Paper, Leaf, and Folia. Do not integrate production Velocity authentication.
+4. **4B.4 — Velocity production integration:** planned, not authorized; depends on the 4B.2 production gates and separate human approval. Use Velocity's per-session `Player.isOnlineMode()==true`, modern forwarding, the verified assertion, private/firewalled backends, and a separately built Java 25 companion alongside the Java 21-compatible server artifact.
 5. **4B.5 — End-to-end hardening:** planned, not authorized. Verify no gameplay before authentication, authorization separation, outages, disconnect/reconnect races, independent Folia regions, shutdown, direct-backend bypass, and runtime/license compatibility.
 
 Modern forwarding is integrity/proxy-origin verification only. It does not prove official premium authentication; an offline-mode proxy can issue valid modern-forwarding payloads. Premium authentication requires native platform success or a verified, session-bound assertion based on Velocity's per-connection Mojang-authenticated result.
